@@ -45,11 +45,11 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	}, { Enabled = true }),
 
 	UI.Folder("Boss Timers", {
-		UI.Label("Commando Chick: 0?"),
-		UI.Label("Coconut Crab: 0?"),
-		UI.Label("Tunnel Bear: 0?"),
-		UI.Label("King Beetle: 0?"),
-		UI.Label("Stump Snail: 0?"),
+		UI.Label("Commando Chick: ...", "boss_timer_commando"),
+		UI.Label("Coconut Crab: ...", "boss_timer_coconut"),
+		UI.Label("Tunnel Bear: ...", "boss_timer_tunnel"),
+		UI.Label("King Beetle: ...", "boss_timer_king"),
+		UI.Label("Stump Snail: ...", "boss_timer_stump"),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("Bosses", {
@@ -98,13 +98,9 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Oil", "crab_oil", false),
 	}),
 
-	--todo pathfinding commando chick
-	--[[ UI.Folder("Commando Chick", {
+	UI.Folder("Commando Chick", {
 		UI.Switch("Auto Kill Commando Chick", "commando", false),
-		UI.Switch("Respawn When Shell", "commando_shell", true),
-		UI.Switch("Help Alt", "commando_help", false),
-		--todo alt whitelist
-	}), ]]
+	}),
 
 	UI.Folder("Mondo Chick", {
 		UI.Switch("Auto Kill Mondo Chick", "mondo", false),

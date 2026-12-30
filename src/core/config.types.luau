@@ -128,6 +128,7 @@ export type StateConfig = {
 	vials_min: number,
 	crab: boolean,
 	crab_oil: boolean,
+	commando: boolean,
 	mondo: boolean,
 	mondo_loot: boolean,
 	mondo_time: number,

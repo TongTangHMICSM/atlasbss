@@ -121,6 +121,16 @@ const function IsMobReady(mob: string): boolean
 	return type(last) ~= "number" or now - last > cooldown
 end
 
+const function GetSpawnerCooldown(spawner: string): number?
+	const ok, cooldown = pcall(
+		SecureCall,
+		ClientMonsterTools.GetSpawnerCooldown,
+		ReplicatedStorage.ClientScripts.Listeners.MonsterListener,
+		spawner
+	)
+	return if ok and type(cooldown) == "number" then cooldown else nil
+end
+
 const function QuestProgress(
 	tasks: index<Types.Quest, "Tasks">,
 	data: Types.ClientStatCache,
@@ -175,6 +185,7 @@ return {
 	IsPlayerFrozen = IsPlayerFrozen,
 	IsGateOpen = IsGateOpen,
 	IsMobReady = IsMobReady,
+	GetSpawnerCooldown = GetSpawnerCooldown,
 
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,
