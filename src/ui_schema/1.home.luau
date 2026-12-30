@@ -10,6 +10,17 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 		UI.Button("Reset stats", "reset_stats"),
 	}, { Enabled = true }),
 
+	UI.Folder("Anomalies", {
+		UI.Label("Server Anomalies: checking...", "anomaly_status_summary"),
+		UI.Label("Worker: Idle", "anomaly_status_worker"),
+		UI.Label("Bamboo: Idle", "anomaly_status_bamboo"),
+		UI.Label("Bamboo Rune: checking...", "anomaly_status_bamboo_rune"),
+		UI.Label("Sunflower: Idle", "anomaly_status_sunflower"),
+		UI.Label("Sunflower Rune: checking...", "anomaly_status_sunflower_rune"),
+		UI.Label("Rose: Idle", "anomaly_status_rose"),
+		UI.Label("Rose Rune: checking...", "anomaly_status_rose_rune"),
+	}, { Enabled = true }),
+
 	UI.Folder("Credits", {
 		UI.Label("Script by chris12089"),
 		UI.Label("Dashboard by rosegoldisntgay"),

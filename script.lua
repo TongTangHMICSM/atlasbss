@@ -8638,6 +8638,17 @@ return ab.Tab("Home", "rbxassetid://10723415903", {
 		ab.Button("Reset stats", "reset_stats"),
 	}, { Enabled = true }),
 
+ab.Folder("Anomalies", {
+		ab.Label("Server Anomalies: checking...", "anomaly_status_summary"),
+		ab.Label("Worker: Idle", "anomaly_status_worker"),
+		ab.Label("Bamboo: Idle", "anomaly_status_bamboo"),
+		ab.Label("Bamboo Rune: checking...", "anomaly_status_bamboo_rune"),
+		ab.Label("Sunflower: Idle", "anomaly_status_sunflower"),
+		ab.Label("Sunflower Rune: checking...", "anomaly_status_sunflower_rune"),
+		ab.Label("Rose: Idle", "anomaly_status_rose"),
+		ab.Label("Rose Rune: checking...", "anomaly_status_rose_rune"),
+	}, { Enabled = true }),
+
 ab.Folder("Credits", {
 		ab.Label"Script by chris12089",
 		ab.Label"Dashboard by rosegoldisntgay",
@@ -8682,9 +8693,6 @@ return ab.Tab("Farming", "rbxassetid://10723407389", {
 			ab.Switch("Prioritise Tenacious Brambles", "anomalies_tenacious", true, {
 				Indent = true,
 				ShowIf = { Id = "anomalies_enabled" },
-			}),
-			ab.Switch("Show Anomaly Status Panel", "anomalies_panel", true, {
-				Tooltip = "Shows the three server anomalies, their levels and progress, rune readiness, and the worker state.",
 			}),
 		}, { Enabled = true }),
 
@@ -51166,50 +51174,50 @@ local E = 0
 		const J = if B then B:FindFirstChild(G) else nil
 		const K = J ~= nil
 		local L = "No active anomaly"
+		local M = ""
 
 if J then
 			E += 1
-			const M = { I }
-			const N = pcall(function()
-				const function N(O)
-const P = J:GetAttribute(O)
-					return if type(P) == "number" then P else nil
+			const N = {}
+			const O = pcall(function()
+				const function O(P)
+const Q = J:GetAttribute(P)
+					return if type(Q) == "number" then Q else nil
 				end
 
-const O = N"Level"
-const P = N"RosebudLevel"
-const Q = N"Meter"
-const R = N"Score"
+const P = O"Level"
+const Q = O"RosebudLevel"
+const R = O"Meter"
+const S = O"Score"
 
-if O then
-					table.insert(M, `Level {math.floor(O + 0.5)}`)
-				end
-				if P then
-					table.insert(M, `Rosebud {math.floor(P + 0.5)}`)
-				end
-				if Q then
-					table.insert(M, `Meter {math.floor(Q + 0.5)}`)
+if Q then
+					table.insert(N, `Rosebud {math.floor(Q + 0.5)}`)
+				elseif P then
+					table.insert(N, `Level {math.floor(P + 0.5)}`)
 				end
 				if R then
-					table.insert(M, `Score {math.floor(R + 0.5)}`)
+					table.insert(N, `Meter {math.floor(R + 0.5)}`)
+				elseif S then
+					table.insert(N, `Score {math.floor(S + 0.5)}`)
 				end
 			end)
-			if not N then
-				table.clear(M)
-				table.insert(M, I)
+			if not O then
+				table.clear(N)
 			end
-			L = table.concat(M, " · ")
+			M = table.concat(N, " · ")
+			L = if M ~= "" then `{I} · {M}` else I
 		end
 
-const M = D[H] == true
+const N = D[H] == true
 		table.insert(A, {
 			field = H,
 			kind = G,
 			name = I,
 			active = K,
 			summary = L,
-			rune = if M then "Ready" elseif C then "Not ready" else "Unavailable",
-			rune_ready = M,
+			detail = M,
+			rune = if N then "Ready" elseif C then "Not ready" else "Unavailable",
+			rune_ready = N,
 		})
 	end
 
@@ -51518,284 +51526,67 @@ return {
 }
 end a.ci=function()local ab=a.cache.ci if not ab then ab={c=aa()}a.cache.ci=ab end return ab.c end end do local function aa()
 const ab = a.h()
-const ac = ab.State
-const ad = a.f()
-const ae = a.D()
-const af = a.ac()
-const ag = a.ch()
-const ah = a.ci()
+const ac = a.f()
+const ad = a.D()
+const ae = a.ci()
 
-const ai = "anomalies_panel"
-const aj = 0.5
-const ak = 300
-const al = Color3.fromRGB(96, 205, 135)
-const b = Color3.fromRGB(155, 157, 166)
-const c = Color3.fromRGB(198, 200, 208)
-const d = Color3.fromRGB(112, 114, 122)
+const af = {
+	summary = "anomaly_status_summary",
+	worker = "anomaly_status_worker",
+	bamboo = "anomaly_status_bamboo",
+	bamboo_rune = "anomaly_status_bamboo_rune",
+	sunflower = "anomaly_status_sunflower",
+	sunflower_rune = "anomaly_status_sunflower_rune",
+	rose = "anomaly_status_rose",
+	rose_rune = "anomaly_status_rose_rune",
+}
 
-local e
-local f
+const ag = {
+	["Bamboo Field"] = { key = "bamboo", name = "Bamboo" },
+	["Sunflower Field"] = { key = "sunflower", name = "Sunflower" },
+	["Rose Field"] = { key = "rose", name = "Rose" },
+}
 
-const function g(
-	h,
-	i,
-	j,
-	k,
-	l,
-	m,
-	n
-)
-const o = Instance.new"TextLabel"
-o.Name = i
-	o.BackgroundTransparency = 1
-	o.BorderSizePixel = 0
-	o.Font = l
-	o.Text = j
-	o.TextColor3 = m
-	o.TextSize = k
-	o.TextXAlignment = Enum.TextXAlignment.Left
-	o.TextYAlignment = Enum.TextYAlignment.Center
-	o.Size = UDim2.new(1, 0, 0, n)
-	o.Parent = h
-	return o
+const ah= {}
+for ai, aj in af do
+	const ak = ab.GetUpdateEvent(aj)
+	if not ak then
+		return false
+	end
+	ah[ai] = ak
 end
 
-const function h(i)
-const j = Instance.new"Frame"
-j.Name = "AnomaliesPanel"
-	j.Active = true
-	j.BackgroundColor3 = af.BackgroundColor
-	j.BackgroundTransparency = 0.04
-	j.BorderSizePixel = 0
-	j.Position = UDim2.fromOffset(12, 64)
-	j.Size = UDim2.fromOffset(ak, 0)
-	j.AutomaticSize = Enum.AutomaticSize.Y
-	j.ZIndex = 5
-	af.AddCorner(j, 8)
-	af.AddPadding(j, { Top = 10, Bottom = 10, Left = 10, Right = 10 })
-	af.AddListLayout(j, 6)
-	j.Parent = i
-
-const k = Instance.new"Frame"
-k.Name = "Header"
-	k.BackgroundTransparency = 1
-	k.BorderSizePixel = 0
-	k.Size = UDim2.new(1, 0, 0, 20)
-	k.Parent = j
-
-const l = Instance.new"Frame"
-l.Name = "Dot"
-	l.BackgroundColor3 = b
-	l.BorderSizePixel = 0
-	l.Position = UDim2.fromOffset(1, 6)
-	l.Size = UDim2.fromOffset(7, 7)
-	af.AddCorner(l, 4)
-	l.Parent = k
-
-const m = g(k, "Title", "Anomalies", 14, Enum.Font.GothamBold, Color3.new(1, 1, 1), 20)
-	m.Position = UDim2.fromOffset(14, 0)
-	m.Size = UDim2.new(1, -130, 0, 20)
-
-const n = g(k, "Counter", "NO ACTIVE", 10, Enum.Font.GothamBold, b, 20)
-	n.AnchorPoint = Vector2.new(1, 0)
-	n.Position = UDim2.new(1, 0, 0, 0)
-	n.Size = UDim2.fromOffset(115, 20)
-	n.TextXAlignment = Enum.TextXAlignment.Right
-
-const o = g(j, "Worker", "Worker: Idle", 11, Enum.Font.GothamMedium, b, 15)
-	o.TextXAlignment = Enum.TextXAlignment.Left
-
-const p= {}
-	for q, r in ag.Order do
-		const s = ag.Fields[r]
-		const t = Instance.new"Frame"
-t.Name = `{s}Row`
-		t.BackgroundColor3 = af.ObjectColor
-		t.BackgroundTransparency = 0.25
-		t.BorderSizePixel = 0
-		t.Size = UDim2.new(1, 0, 0, 0)
-		t.AutomaticSize = Enum.AutomaticSize.Y
-		t.Parent = j
-		af.AddCorner(t, 5)
-		af.AddPadding(t, { Top = 7, Bottom = 7, Left = 8, Right = 8 })
-		af.AddListLayout(t, 2)
-
-const u = Instance.new"Frame"
-u.Name = "Top"
-		u.BackgroundTransparency = 1
-		u.BorderSizePixel = 0
-		u.Size = UDim2.new(1, 0, 0, 18)
-		u.Parent = t
-
-const v = g(u, "Field", s, 13, Enum.Font.GothamBold, Color3.new(1, 1, 1), 18)
-		v.Size = UDim2.new(1, -68, 1, 0)
-
-const w = g(u, "Badge", "IDLE", 10, Enum.Font.GothamBold, b, 18)
-		w.AnchorPoint = Vector2.new(1, 0)
-		w.Position = UDim2.new(1, 0, 0, 0)
-		w.Size = UDim2.fromOffset(62, 18)
-		w.TextXAlignment = Enum.TextXAlignment.Center
-		w.BackgroundColor3 = af.ObjectColor
-		w.BackgroundTransparency = 0.2
-		af.AddCorner(w, 4)
-
-const x = g(
-			t,
-			"Detail",
-			`{ag.Names[r]} · No active anomaly`,
-			11,
-			Enum.Font.GothamMedium,
-			c,
-			14
-		)
-		x.TextTruncate = Enum.TextTruncate.AtEnd
-
-const y = g(t, "Rune", "Rune: Unavailable", 11, Enum.Font.GothamMedium, b, 14)
-
-p[s] = {
-			badge = w,
-			detail = x,
-			rune = y,
-		}
-	end
-
-const q = Instance.new"UIDragDetector"
-q.ResponseStyle = Enum.UIDragDetectorResponseStyle.CustomOffset
-	q.Parent = k
-
-local r
-local s
-
-q.DragStart:Connect(function(t)
-		r = t
-		s = j.Position
-	end)
-
-q.DragContinue:Connect(function(t)
-		if not r or not s then
-			return
-		end
-
-const u = t - r
-		const v = i.AbsoluteSize
-		const w = j.AbsoluteSize
-		const x = math.clamp(s.X.Offset + u.X, 0, math.max(0, v.X - w.X))
-		const y = math.clamp(s.Y.Offset + u.Y, 0, math.max(0, v.Y - w.Y))
-		j.Position = UDim2.fromOffset(x, y)
-	end)
-
-q.DragEnd:Connect(function()
-		r = nil
-		s = nil
-	end)
-
-return {
-		frame = j,
-		dot = l,
-		counter = n,
-		worker = o,
-		rows = p,
-	}
-end
-
-const function i(j, k)
-	if j.Text ~= k then
-		j.Text = k
-	end
-end
-
-const function j(k)
-	const l = f
-	if not l then
-		return
-	end
-
-const m = k.active_count
-	const n = m > 0
-	i(
-		l.counter,
-		if m == 0 then "NO ACTIVE" elseif m == 1 then "1 ACTIVE" else `{m} ACTIVE`
+const function ai()
+	const aj = ae.GetStatus()
+	const ak = aj.active_count
+	ah.summary(
+		if ak == 0
+			then "Server Anomalies: none active"
+			elseif ak == 1 then "Server Anomalies: 1 active"
+			else `Server Anomalies: {ak} active`
 	)
-	l.counter.TextColor3 = if n then al else b
-	l.dot.BackgroundColor3 = if n then al else b
+	ah.worker(`Worker: {aj.worker}`)
 
-i(l.worker, `Worker: {k.worker}`)
-	l.worker.TextColor3 = if k.worker == "Idle" then b else c
-
-for o, p in k.rows do
-		const q = l.rows[p.field]
-		if not q then
+for al, b in aj.rows do
+		const c = ag[b.field]
+		if not c then
 			continue
 		end
 
-i(q.detail, p.summary)
-		i(q.badge, if p.active then "ACTIVE" else "IDLE")
-		q.badge.BackgroundColor3 = if p.active then al else af.ObjectColor
-		q.badge.TextColor3 = if p.active then Color3.fromRGB(18, 22, 20) else b
-		i(q.rune, `Rune: {p.rune}`)
-		q.rune.TextColor3 = if p.rune_ready
-			then al
-			elseif p.rune == "Unavailable" then d
-			else b
+const d = if b.active and b.detail ~= "" then ` · {b.detail}` else ""
+		ah[c.key](`{c.name}: {if b.active then "Active" else "Idle"}{d}`)
+		ah[c.key .. "_rune"](`{c.name} Rune: {b.rune}`)
 	end
 end
 
-const function k()
-const l = _G.atlas
-	if not l then
-		return false
-	end
-
-if not e or e.Parent ~= l then
-		if e then
-			e:Destroy()
-		end
-		f = h(l)
-		e = f.frame
-	end
-
-e.Visible = true
-	return true
-end
-
-const function l()
-	while ad.Active and ac.anomalies_panel == true do
-		if k() then
-			j(ah.GetStatus())
-		end
-		task.wait(aj)
-	end
-
-if e then
-		e.Visible = false
-	end
-end
-
-const function m()
-	if ae.Get(ai) then
-		return
-	end
-	ae.Add(ai, l)
-end
-
-ab.OnChange("anomalies_panel", function(n)
-	if n then
-		m()
-	else
-		ae.Cancel(ai)
-		if e then
-			e.Visible = false
-		end
+ad.Add("anomalies_status", function()
+	while ac.Active do
+		ai()
+		task.wait(0.5)
 	end
 end)
 
-if ac.anomalies_panel then
-	m()
-end
-
-return {
-	Start = m,
-}
+return true
 end a.cj=function()local ab=a.cache.cj if not ab then ab={c=aa()}a.cache.cj=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.h()

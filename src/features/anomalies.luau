@@ -243,6 +243,7 @@ export type AnomalyStatusRow = {
 	name: string,
 	active: boolean,
 	summary: string,
+	detail: string,
 	rune: string,
 	rune_ready: boolean,
 }
@@ -273,10 +274,11 @@ const function GetStatus(): AnomaliesStatus
 		const folder = if happenings then happenings:FindFirstChild(kind) else nil
 		const is_active = folder ~= nil
 		local summary = "No active anomaly"
+		local detail = ""
 
 		if folder then
 			active_count += 1
-			const parts = { name }
+			const parts = {}
 			const ok = pcall(function()
 				const function attribute(key: string): number?
 					const value = folder:GetAttribute(key)
@@ -288,24 +290,22 @@ const function GetStatus(): AnomaliesStatus
 				const meter = attribute("Meter")
 				const score = attribute("Score")
 
-				if level then
-					table.insert(parts, `Level {math.floor(level + 0.5)}`)
-				end
 				if rosebud then
 					table.insert(parts, `Rosebud {math.floor(rosebud + 0.5)}`)
+				elseif level then
+					table.insert(parts, `Level {math.floor(level + 0.5)}`)
 				end
 				if meter then
 					table.insert(parts, `Meter {math.floor(meter + 0.5)}`)
-				end
-				if score then
+				elseif score then
 					table.insert(parts, `Score {math.floor(score + 0.5)}`)
 				end
 			end)
 			if not ok then
 				table.clear(parts)
-				table.insert(parts, name)
 			end
-			summary = table.concat(parts, " · ")
+			detail = table.concat(parts, " · ")
+			summary = if detail ~= "" then `{name} · {detail}` else name
 		end
 
 		const rune_ready = ready_fields[field_name] == true
@@ -315,6 +315,7 @@ const function GetStatus(): AnomaliesStatus
 			name = name,
 			active = is_active,
 			summary = summary,
+			detail = detail,
 			rune = if rune_ready then "Ready" elseif api then "Not ready" else "Unavailable",
 			rune_ready = rune_ready,
 		})

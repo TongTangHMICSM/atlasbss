@@ -36,9 +36,6 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Indent = true,
 				ShowIf = { Id = "anomalies_enabled" },
 			}),
-			UI.Switch("Show Anomaly Status Panel", "anomalies_panel", true, {
-				Tooltip = "Shows the three server anomalies, their levels and progress, rune readiness, and the worker state.",
-			}),
 		}, { Enabled = true }),
 
 		UI.Folder("Face Settings", {
