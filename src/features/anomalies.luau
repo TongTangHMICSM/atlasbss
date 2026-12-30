@@ -7,6 +7,7 @@ const Listeners = require("@s/core/listeners")
 const GatherInterrupt = require("@s/features/gather_interrupt")
 
 const Movement = require("@s/movement")
+const Pathfinding = require("@s/movement/pathfinding")
 const Walk = require("@s/movement/walk")
 const Plan = require("@s/features/anomalies_plan")
 
@@ -29,6 +30,7 @@ local rune_listener_ready = false
 local last_rune_list = -math.huge
 local last_rune_scan = -math.huge
 local last_rune_notice = -math.huge
+local last_rune_error = ""
 const rune_entries: { [any]: any } = {}
 const rune_retry: { [any]: number } = {}
 local worker_status = "Idle"
@@ -223,7 +225,15 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 		end
 	end
 
+	const root = State.Root
 	table.sort(out, function(a, b)
+		if root then
+			const a_distance = (a.position - root.Position).Magnitude
+			const b_distance = (b.position - root.Position).Magnitude
+			if a_distance ~= b_distance then
+				return a_distance < b_distance
+			end
+		end
 		return tostring(a.id) < tostring(b.id)
 	end)
 	return out
@@ -378,6 +388,9 @@ const function GetStatus(): AnomaliesStatus
 		if rune_api_error ~= "" then
 			diagnostic = `{diagnostic} · Rune API: {string.sub(rune_api_error, 1, 90)}`
 		end
+	end
+	if StateConfig.anomalies_activate == true and last_rune_error ~= "" then
+		diagnostic = `{diagnostic} · Rune: {string.sub(last_rune_error, 1, 90)}`
 	end
 
 	local worker = worker_status
@@ -584,6 +597,122 @@ export type AnomalyStart = {
 	zone: BasePart,
 }
 
+type RuneAPI = { runes: any, localRunes: any, events: any }
+
+const function ButtonReady(api: RuneAPI, rune: Instance): (boolean, string)
+	const text_ok, text, _, blocked = pcall(api.localRunes.GetButtonText, Player, rune)
+	if not text_ok then
+		return false, "button text unavailable"
+	end
+	const config_ok, expected = pcall(function()
+		return api.runes.Config.TEXT_BUTTON
+	end)
+	if not config_ok or type(expected) ~= "string" then
+		return false, "button text config unavailable"
+	end
+	if blocked then
+		return false, tostring(text)
+	end
+	if text ~= expected then
+		return false, if type(text) == "string" and text ~= "" then text else "no button"
+	end
+	const combo_ok, combo = pcall(api.localRunes.FindCombo, Player, rune)
+	if not combo_ok or not combo then
+		return false, "hive combo does not match"
+	end
+	return true, ""
+end
+
+const function EligibleCurrentRune(
+	api: RuneAPI,
+	active_fields: { [string]: boolean }
+): (Instance?, string?)
+	const rune_ok, rune = pcall(api.localRunes.FindRune, Player)
+	if not rune_ok then
+		return nil, "rune lookup failed"
+	end
+	if not rune then
+		return nil, "no rune in reach"
+	end
+
+	const id = rune:GetAttribute("ID")
+	const entry = if id ~= nil then rune_entries[id] else nil
+	const field_name = if entry then entry.Field else nil
+	if type(field_name) ~= "string" or not Plan.Folders[field_name] then
+		return nil, "rune has no recognised field"
+	end
+	if active_fields[field_name] then
+		return nil, "anomaly already active in this field"
+	end
+
+	const ready, reason = ButtonReady(api, rune)
+	if not ready then
+		return nil, reason
+	end
+	return rune, nil
+end
+
+const function ApproachRune(
+	api: RuneAPI,
+	candidate: ReadyRune,
+	active_fields: { [string]: boolean },
+	active: () -> boolean
+): (Instance?, string?)
+	const root = State.Root
+	if not root then
+		return nil, "character root unavailable"
+	end
+
+	const points: { Vector3 } = { candidate.position }
+	const zones = workspace:FindFirstChild("FlowerZones")
+	const zone = if zones then zones:FindFirstChild(candidate.field) else nil
+	if zone and zone:IsA("BasePart") then
+		const dx, dz = zone.Position.X - candidate.position.X, zone.Position.Z - candidate.position.Z
+		const horizontal = math.sqrt(dx * dx + dz * dz)
+		if horizontal > 0.01 then
+			const ux, uz = dx / horizontal, dz / horizontal
+			for _, distance in { 6, 10, 14 } do
+				table.insert(
+					points,
+					Vector3.new(
+						candidate.position.X + ux * distance,
+						zone.Position.Y + 3,
+						candidate.position.Z + uz * distance
+					)
+				)
+			end
+		end
+	end
+
+	local reason = "could not reach rune"
+	for _, point in points do
+		if not active() then
+			return nil, "cancelled while approaching rune"
+		end
+
+		const path_ok, path = pcall(
+			Pathfinding.GetPath,
+			root.Position,
+			point,
+			StateConfig.cannon,
+			StateConfig.jump_shortcuts
+		)
+		if path_ok and path then
+			Movement.Move(point, "Anomaly Rune", path, true)
+			if not active() then
+				return nil, "cancelled while approaching rune"
+			end
+			const rune, current_reason = EligibleCurrentRune(api, active_fields)
+			if rune then
+				return rune, nil
+			end
+			reason = current_reason or reason
+		end
+	end
+
+	return nil, reason
+end
+
 const function TryActivate(
 	active_fields: { [string]: boolean },
 	active: () -> boolean
@@ -610,35 +739,43 @@ const function TryActivate(
 		return nil
 	end
 
+	last_rune_error = ""
 	const candidate = candidates[1]
-	rune_retry[candidate.id] = os.clock() + RUNE_RETRY
-	worker_status = `Activating {Plan.Names[Plan.Folders[candidate.field]]} rune`
+	const label = Plan.Names[Plan.Folders[candidate.field]]
+	worker_status = `Activating {label} rune`
 
 	const console = State.Console
 	if console then
-		console.Status(true, `Anomaly: activating {Plan.Names[Plan.Folders[candidate.field]]} rune`)
+		console.Status(true, `Anomaly: activating {label} rune`)
 	end
-	if not Movement.Move(candidate.position, "Anomaly Rune", nil, true) or not active() then
+
+	local rune, reason = EligibleCurrentRune(api, active_fields)
+	if not rune then
+		rune_retry[candidate.id] = os.clock() + RUNE_RETRY
+		rune, reason = ApproachRune(api, candidate, active_fields, active)
+	end
+	if not rune then
+		last_rune_error = reason or "could not reach rune"
+		worker_status = "Idle"
 		return nil
 	end
 
-	const forge = api.localRunes.FindRune
-	const rune_ok, current_rune = pcall(forge, Player)
-	if not rune_ok or current_rune ~= candidate.model then
+	const id = rune:GetAttribute("ID")
+	const entry = if id ~= nil then rune_entries[id] else nil
+	const field_name = if entry then entry.Field else nil
+	if type(field_name) ~= "string" or not Plan.Folders[field_name] then
+		last_rune_error = "rune has no recognised field"
+		worker_status = "Idle"
 		return nil
 	end
 
-	const text_ok, text, _, blocked = pcall(api.localRunes.GetButtonText, Player, candidate.model)
-	const combo_ok, combo = pcall(api.localRunes.FindCombo, Player, candidate.model)
-	const text_value = api.runes.Config.TEXT_BUTTON
-	if not text_ok or text ~= text_value or blocked or not combo_ok or not combo then
-		return nil
-	end
-
-	const pressed, press_error = pcall(api.localRunes.Press, Player, candidate.model)
+	rune_retry[id] = os.clock() + RUNE_RETRY
+	const pressed, press_error = pcall(api.localRunes.Press, Player, rune)
 	if not pressed then
+		last_rune_error = `rune press failed: {tostring(press_error)}`
+		worker_status = "Idle"
 		if console then
-			console.Warn(`Anomalies: rune press failed: {tostring(press_error)}`)
+			console.Warn(`Anomalies: {last_rune_error}`)
 		end
 		return nil
 	end
@@ -647,12 +784,15 @@ const function TryActivate(
 	repeat
 		task.wait(0.2)
 		if not active() then
+			last_rune_error = "cancelled after pressing rune"
+			worker_status = "Idle"
 			return nil
 		end
-		const _, field_name, kind, folder, zone = FindActive()
-		if field_name and kind and folder and zone and field_name == candidate.field then
+		const _, active_field, kind, folder, zone = FindActive()
+		if active_field and kind and folder and zone and active_field == field_name then
+			last_rune_error = ""
 			return {
-				field = field_name,
+				field = active_field,
 				kind = kind,
 				folder = folder,
 				zone = zone,
@@ -660,6 +800,8 @@ const function TryActivate(
 		end
 	until os.clock() >= deadline
 
+	last_rune_error = "pressed rune but no anomaly started"
+	worker_status = "Idle"
 	return nil
 end
 
@@ -699,4 +841,5 @@ return {
 	Run = RunAnomalies,
 	GetRuneAPI = GetRuneAPI,
 	GetStatus = GetStatus,
+	TryActivate = TryActivate,
 }
