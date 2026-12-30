@@ -49309,14 +49309,29 @@ for e, f in ae do
 end
 
 const e= {}
-for f, g in a.a()
-.ReplicatedStorage.EggTypes:GetChildren() do
-	if g:IsA"Decal"then
-		e[g.Texture] = true
+const f = a.a()
+.ReplicatedStorage
+
+const function g(h)
+	if not h then
+		return
+	end
+	for i, j in h:GetDescendants() do
+		if j:IsA"Decal"then
+			e[j.Texture] = true
+		elseif j:IsA"ImageLabel"then
+			e[j.Image] = true
+		end
 	end
 end
 
-const f= {
+g(f.EggTypes)
+
+const h = f:FindFirstChild"Beequips"const i = h and h:FindFirstChild"BeequipTypes"
+g(i and i:FindFirstChild"Icons")
+g(f:FindFirstChild"Collectibles")
+
+const j= {
 	["rbxassetid://1629649299"] = "Focus",
 	["rbxassetid://1472256444"] = "Baby Love",
 	["rbxassetid://4097473201"] = "Dark Heat",
@@ -49327,95 +49342,96 @@ const f= {
 	["rbxassetid://1442863423"] = "Blue Boost",
 }
 
-const g = "rbxassetid://1472135114"
-const h = "rbxassetid://2028574353"
-const i = "rbxassetid://1629547638"
+const k = "rbxassetid://1472135114"
+const l = "rbxassetid://2028574353"
+const m = "rbxassetid://1629547638"
 
-const j = a.d()
+const n = a.d()
 .Events
-const k = getconnections(j.CollectibleEvent.OnClientEvent)[1].Function
-local l
-const function m(n, o)	if n == "Spawn" then
-		const p = o
-const q, r, s, t = p.Dur, p.Pos, p.ID, p.Icon
-		const u = p.Rainbow
+const o = getconnections(n.CollectibleEvent.OnClientEvent)[1].Function
+local p
+const function q(r, s)
+if r == "Spawn" then
+		const t = s
+const u, v, w, x = t.Dur, t.Pos, t.ID, t.Icon
+		const y = t.Rainbow
 
-if not q or not r or not s or not t then
-			return l(n, p)
+if not u or not v or not w or not x then
+			return p(r, t)
 		end
 
-const v = ad(r) or "None"
-		const w = ak[v]
+const z = ad(v) or "None"
+		const A = ak[z]
 
-if w then
-			local x= w.Token
-			local y
-local z= r
+if A then
+			local B= A.Token
+			local C
+local D= v
 
-if t == g or t == h then
-				x = w.TreatToken
-			elseif t == i then
-				x = w.TokenLink
-			elseif u then
-				x = w.PriorityToken
-				y = w.Sticker
-			elseif d[t] then
-				x = w.PriorityToken
+if x == k or x == l then
+				B = A.TreatToken
+			elseif x == m then
+				B = A.TokenLink
+			elseif y then
+				B = A.PriorityToken
+				C = A.Sticker
+			elseif d[x] then
+				B = A.PriorityToken
 			else
-				const A = f[t]
-				local B = c[t]
+				const E = j[x]
+				local F = c[x]
 
-if B and ac.priority_tokens[B] then
-					x = w.PriorityToken
-				elseif A then
-					x = w.BuffToken
-					z = { Pos = r, Name = A }
+if F and ac.priority_tokens[F] then
+					B = A.PriorityToken
+				elseif E then
+					B = A.BuffToken
+					D = { Pos = v, Name = E }
 				end
 
-if e[t] then
-					y = w.ItemToken
+if e[x] then
+					C = A.ItemToken
 				end
 			end
 
-x[s] = z
-			if y then
-				y[s] = r
+B[w] = D
+			if C then
+				C[w] = v
 			end
 
-b[s] = {
-				End = os.clock() + q,
-				Bucket1 = x,
-				Bucket2 = y,
+b[w] = {
+				End = os.clock() + u,
+				Bucket1 = B,
+				Bucket2 = C,
 			}
 		end
 
-if not ac.hide_tokens or ac.hide_honey_tokens and t ~= g then
-			return l(n, p)
+if not ac.hide_tokens or ac.hide_honey_tokens and x ~= k then
+			return p(r, t)
 		end
-	elseif n == "Collect" then
-		const p = o
-const q = p.ID
-		const r = b[q]
+	elseif r == "Collect" then
+		const t = s
+const u = t.ID
+		const v = b[u]
 
-if r then
-			b[q] = nil
-			r.Bucket1[q] = nil
+if v then
+			b[u] = nil
+			v.Bucket1[u] = nil
 
-const s = r.Bucket2
-			if s then
-				s[q] = nil
+const w = v.Bucket2
+			if w then
+				w[u] = nil
 			end
 		end
 	end
 
-if n ~= "Spawn" then
-		return l(n, o)
+if r ~= "Spawn" then
+		return p(r, s)
 	end
 end
 
-if k then
-	l = hookfunction(k, newcclosure(m))
-	ai[k] = true
+if o then
+	p = hookfunction(o, newcclosure(q))
+	ai[o] = true
 end
 return true
 end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()

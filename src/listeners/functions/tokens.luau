@@ -28,11 +28,28 @@ for _, icon in BearMorphIcons do
 end
 
 const item_icons: { [string]: boolean? } = {}
-for _, decal in require("@s/services").ReplicatedStorage.EggTypes:GetChildren() do
-	if decal:IsA("Decal") then
-		item_icons[decal.Texture] = true
+const ReplicatedStorage = require("@s/services").ReplicatedStorage
+
+const function add_item_icons(container: Instance?)
+	if not container then
+		return
+	end
+	for _, icon in container:GetDescendants() do
+		if icon:IsA("Decal") then
+			item_icons[icon.Texture] = true
+		elseif icon:IsA("ImageLabel") then
+			item_icons[icon.Image] = true
+		end
 	end
 end
+
+add_item_icons(ReplicatedStorage.EggTypes)
+
+-- Beequip drops and event collectibles use their own icon folders, not EggTypes.
+const beequips = ReplicatedStorage:FindFirstChild("Beequips")
+const beequip_types = beequips and beequips:FindFirstChild("BeequipTypes")
+add_item_icons(beequip_types and beequip_types:FindFirstChild("Icons"))
+add_item_icons(ReplicatedStorage:FindFirstChild("Collectibles"))
 
 const buff_tokens: { read [string]: string? } = {
 	["rbxassetid://1629649299"] = "Focus",
