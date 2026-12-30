@@ -12,6 +12,7 @@ const LABEL_IDS = {
 	sunflower_rune = "anomaly_status_sunflower_rune",
 	rose = "anomaly_status_rose",
 	rose_rune = "anomaly_status_rose_rune",
+	diagnostic = "anomaly_status_detector",
 }
 
 const FIELDS = {
@@ -39,6 +40,7 @@ const function UpdateLabels()
 			else `Server Anomalies: {count} active`
 	)
 	updates.worker(`Worker: {status.worker}`)
+	updates.diagnostic(status.diagnostic)
 
 	for _, row in status.rows do
 		const entry = FIELDS[row.field]
@@ -54,7 +56,11 @@ end
 
 Tasks.Add("anomalies_status", function()
 	while State.Active do
-		UpdateLabels()
+		const ok, update_error = pcall(UpdateLabels)
+		if not ok then
+			const message = string.sub(tostring(update_error), 1, 120)
+			updates.diagnostic(`Detector error: {message}`)
+		end
 		task.wait(0.5)
 	end
 end)

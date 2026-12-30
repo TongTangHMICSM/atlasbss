@@ -12,6 +12,7 @@ return UI.Tab("Home", "rbxassetid://10723415903", {
 
 	UI.Folder("Anomalies", {
 		UI.Label("Server Anomalies: checking...", "anomaly_status_summary"),
+		UI.Label("Detector: checking...", "anomaly_status_detector"),
 		UI.Label("Worker: Idle", "anomaly_status_worker"),
 		UI.Label("Bamboo: Idle", "anomaly_status_bamboo"),
 		UI.Label("Bamboo Rune: checking...", "anomaly_status_bamboo_rune"),

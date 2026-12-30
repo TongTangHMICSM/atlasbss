@@ -4,7 +4,7 @@ const State = require("@s/state")
 const Services = require("@s/services")
 const Remotes = require("@s/remotes")
 const Listeners = require("@s/core/listeners")
-const Field = require("@s/movement/field")
+const GatherInterrupt = require("@s/features/gather_interrupt")
 
 const Movement = require("@s/movement")
 const Walk = require("@s/movement/walk")
@@ -20,9 +20,11 @@ const RUNE_RETRY = 60
 const RUNE_LIST_INTERVAL = 10
 const RUNE_SCAN_INTERVAL = 2
 const RUNE_START_TIMEOUT = 25
+const RUNE_API_RETRY = 5
 
 local rune_api: { runes: any, localRunes: any, events: any }?
 local rune_api_checked_at = -math.huge
+local rune_api_error = ""
 local rune_listener_ready = false
 local last_rune_list = -math.huge
 local last_rune_scan = -math.huge
@@ -31,14 +33,17 @@ const rune_entries: { [any]: any } = {}
 const rune_retry: { [any]: number } = {}
 local worker_status = "Idle"
 
-const function optional_require(name: string): any?
+const function optional_require(name: string): (any?, string?)
 	const module = ReplicatedStorage:FindFirstChild(name)
 	if not module or not module:IsA("ModuleScript") then
-		return nil
+		return nil, `{name} module missing`
 	end
 
 	const ok, result = pcall(require, module)
-	return if ok then result else nil
+	if ok then
+		return result
+	end
+	return nil, tostring(result)
 end
 
 const function GetRuneAPI()
@@ -46,21 +51,34 @@ const function GetRuneAPI()
 		return rune_api
 	end
 	const now = os.clock()
-	if now - rune_api_checked_at < 30 then
+	if now - rune_api_checked_at < RUNE_API_RETRY then
 		return nil
 	end
 	rune_api_checked_at = now
 
-	const events = optional_require("Events")
-	const runes = optional_require("Runes")
-	const localRunes = optional_require("LocalRunes")
+	const events, events_error = optional_require("Events")
+	const runes, runes_error = optional_require("Runes")
+	const localRunes, local_rune_error = optional_require("LocalRunes")
 
 	if events and runes and localRunes then
+		rune_api_error = ""
 		rune_api = {
 			runes = runes,
 			localRunes = localRunes,
 			events = events,
 		}
+	else
+		const errors = {}
+		if events_error then
+			table.insert(errors, events_error)
+		end
+		if runes_error then
+			table.insert(errors, runes_error)
+		end
+		if local_rune_error then
+			table.insert(errors, local_rune_error)
+		end
+		rune_api_error = table.concat(errors, "; ")
 	end
 
 	return rune_api
@@ -73,7 +91,11 @@ const function RequestRuneList(api: { runes: any, localRunes: any, events: any }
 	end
 	last_rune_list = now
 	pcall(function()
-		Remotes.Event.RuneEvent("List")
+		if type(api.events.ClientCall) == "function" then
+			api.events.ClientCall("RuneEvent", "List")
+		else
+			Remotes.Event.RuneEvent("List")
+		end
 	end)
 end
 
@@ -162,7 +184,7 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 			continue
 		end
 		const field_name = entry.Field
-		if type(field_name) ~= "string" or not Plan.Folders[field_name] or not Field.FieldNames[field_name] then
+		if type(field_name) ~= "string" or not Plan.Folders[field_name] then
 			continue
 		end
 		if active_fields[field_name] then
@@ -225,7 +247,7 @@ const function FindActive(): ({ [string]: boolean }, string?, string?, Instance?
 		const field_name = Plan.Fields[kind]
 		if folder and field_name then
 			active_fields[field_name] = true
-			if not found_folder and Field.FieldNames[field_name] then
+			if not found_folder then
 				const zone = zones:FindFirstChild(field_name)
 				if zone and zone:IsA("BasePart") then
 					found_field, found_kind, found_folder, found_zone = field_name, kind, folder, zone
@@ -252,6 +274,7 @@ export type AnomaliesStatus = {
 	rows: { AnomalyStatusRow },
 	worker: string,
 	active_count: number,
+	diagnostic: string,
 }
 
 const function GetStatus(): AnomaliesStatus
@@ -261,9 +284,11 @@ const function GetStatus(): AnomaliesStatus
 	const ready_fields: { [string]: boolean } = {}
 
 	if api then
-		const ready = GetReadyRunes({}, true)
-		for _, item in ready do
-			ready_fields[item.field] = true
+		const ready_ok, ready = pcall(GetReadyRunes, {}, true)
+		if ready_ok and type(ready) == "table" then
+			for _, item in ready do
+				ready_fields[item.field] = true
+			end
 		end
 	end
 
@@ -321,10 +346,54 @@ const function GetStatus(): AnomaliesStatus
 		})
 	end
 
+	local diagnostic: string
+	if not happenings then
+		diagnostic = "Detector: workspace.Happenings missing"
+	elseif active_count > 0 then
+		const names = {}
+		for _, row in rows do
+			if row.active then
+				table.insert(names, row.kind)
+			end
+		end
+		diagnostic = `Detector: active {table.concat(names, ", ")}`
+	else
+		const unknown = {}
+		for _, child in happenings:GetChildren() do
+			const name = child.Name
+			if
+				name ~= "BrickBlooms"
+				and name ~= "PoppablePlants"
+				and name ~= "Puffshrooms"
+				and name ~= Plan.Order[1]
+				and name ~= Plan.Order[2]
+				and name ~= Plan.Order[3]
+			then
+				table.insert(unknown, name)
+			end
+		end
+		diagnostic = if #unknown > 0
+			then `Detector: watching Happenings (unrecognised: {table.concat(unknown, ", ")})`
+			else "Detector: watching workspace.Happenings"
+		if rune_api_error ~= "" then
+			diagnostic = `{diagnostic} · Rune API: {string.sub(rune_api_error, 1, 90)}`
+		end
+	end
+
+	local worker = worker_status
+	if StateConfig.anomalies_enabled ~= true then
+		worker = "Idle (Auto Farm Anomalies off)"
+	elseif not GatherInterrupt.AllowedTask("anomalies") then
+		worker = "Blocked by Gather Interrupt whitelist"
+	elseif StateConfig.autofarm ~= true or not State.Active then
+		worker = "Idle (Auto Farm off)"
+	end
+
 	return {
 		rows = rows,
-		worker = worker_status,
+		worker = worker,
 		active_count = active_count,
+		diagnostic = diagnostic,
 	}
 end
 
