@@ -11,7 +11,7 @@
   </p>
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Chris12089/atlasbss/main/script.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/TongTangHMICSM/atlasbss/main/script.lua"))()
 ```
 
 </div>

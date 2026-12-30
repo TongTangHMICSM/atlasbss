@@ -24,6 +24,21 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Values = Field.List,
 			}),
 			UI.Switch("Autofarm", "autofarm", false),
+			UI.Switch("Auto Farm Anomalies", "anomalies_enabled", false, {
+				Tooltip = "Plays active Bamboo Shoots, Sunflower Beams and Rose Bud Brambles. Requires Autofarm.",
+			}),
+			UI.Switch("Activate Ready Runes", "anomalies_activate", true, {
+				Indent = true,
+				ShowIf = { Id = "anomalies_enabled" },
+				Tooltip = "Only presses a ready rune when a matching Hive Combo is already active. Does not change your hive or use Rune Shards.",
+			}),
+			UI.Switch("Prioritise Tenacious Brambles", "anomalies_tenacious", true, {
+				Indent = true,
+				ShowIf = { Id = "anomalies_enabled" },
+			}),
+			UI.Switch("Show Anomaly Status Panel", "anomalies_panel", true, {
+				Tooltip = "Shows the three server anomalies, their levels and progress, rune readiness, and the worker state.",
+			}),
 		}, { Enabled = true }),
 
 		UI.Folder("Face Settings", {

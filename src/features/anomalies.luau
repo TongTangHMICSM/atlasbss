@@ -1,0 +1,632 @@
+const Types = require("@s/types")
+const StateConfig = require("@s/core/config").State
+const State = require("@s/state")
+const Services = require("@s/services")
+const Remotes = require("@s/remotes")
+const Listeners = require("@s/core/listeners")
+const Field = require("@s/movement/field")
+
+const Movement = require("@s/movement")
+const Walk = require("@s/movement/walk")
+const Plan = require("@s/features/anomalies_plan")
+
+const RunService = Services.RunService
+const Player = Services.LocalPlayer
+const ReplicatedStorage = Services.ReplicatedStorage
+
+const MAX_DURATION = 240
+const PROGRESS_TIMEOUT = 55
+const RUNE_RETRY = 60
+const RUNE_LIST_INTERVAL = 10
+const RUNE_SCAN_INTERVAL = 2
+const RUNE_START_TIMEOUT = 25
+
+local rune_api: { runes: any, localRunes: any, events: any }?
+local rune_api_checked_at = -math.huge
+local rune_listener_ready = false
+local last_rune_list = -math.huge
+local last_rune_scan = -math.huge
+local last_rune_notice = -math.huge
+const rune_entries: { [any]: any } = {}
+const rune_retry: { [any]: number } = {}
+local worker_status = "Idle"
+
+const function optional_require(name: string): any?
+	const module = ReplicatedStorage:FindFirstChild(name)
+	if not module or not module:IsA("ModuleScript") then
+		return nil
+	end
+
+	const ok, result = pcall(require, module)
+	return if ok then result else nil
+end
+
+const function GetRuneAPI()
+	if rune_api then
+		return rune_api
+	end
+	const now = os.clock()
+	if now - rune_api_checked_at < 30 then
+		return nil
+	end
+	rune_api_checked_at = now
+
+	const events = optional_require("Events")
+	const runes = optional_require("Runes")
+	const localRunes = optional_require("LocalRunes")
+
+	if events and runes and localRunes then
+		rune_api = {
+			runes = runes,
+			localRunes = localRunes,
+			events = events,
+		}
+	end
+
+	return rune_api
+end
+
+const function RequestRuneList(api: { runes: any, localRunes: any, events: any })
+	const now = os.clock()
+	if now - last_rune_list < RUNE_LIST_INTERVAL then
+		return
+	end
+	last_rune_list = now
+	pcall(function()
+		Remotes.Event.RuneEvent("List")
+	end)
+end
+
+const function EnsureRuneListener(api: { runes: any, localRunes: any, events: any }): boolean
+	if rune_listener_ready and Listeners.Get("anomalies_runes") then
+		return true
+	end
+
+	const remote = api.events.RuneOwnEvent
+	if not remote or not remote.OnClientEvent then
+		return false
+	end
+
+	const ok, connection = pcall(function()
+		return remote.OnClientEvent:Connect(function(action: any, list: any)
+			if action ~= "List" or type(list) ~= "table" then
+				return
+			end
+
+			table.clear(rune_entries)
+			for _, entry in list do
+				if type(entry) == "table" and entry.ID ~= nil then
+					rune_entries[entry.ID] = entry
+				end
+			end
+		end)
+	end)
+
+	if ok and connection then
+		Listeners.Add("anomalies_runes", connection)
+		rune_listener_ready = true
+		last_rune_list = -math.huge
+		return true
+	end
+
+	return false
+end
+
+export type ReadyRune = {
+	id: any,
+	field: string,
+	model: Instance,
+	entry: any,
+	position: Vector3,
+}
+
+const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_throttle: boolean?): { ReadyRune }
+	const api = GetRuneAPI()
+	const out: { ReadyRune } = {}
+	if not api then
+		return out
+	end
+	const now = os.clock()
+	if not ignore_throttle then
+		if now - last_rune_scan < RUNE_SCAN_INTERVAL then
+			return out
+		end
+		last_rune_scan = now
+	end
+	if not EnsureRuneListener(api) then
+		return out
+	end
+	RequestRuneList(api)
+
+	const folder_ok, folder = pcall(api.runes.GetFolder)
+	if not folder_ok or not folder then
+		return out
+	end
+	const text_ok, button_text = pcall(function()
+		return api.runes.Config.TEXT_BUTTON
+	end)
+	if not text_ok or type(button_text) ~= "string" then
+		return out
+	end
+
+	for _, model in folder:GetChildren() do
+		const id = model:GetAttribute("ID")
+		if id == nil then
+			continue
+		end
+		const entry = rune_entries[id]
+		if not entry or entry.Busy or entry.Closed or entry.Sunk then
+			continue
+		end
+		if (rune_retry[id] or 0) > now then
+			continue
+		end
+		const field_name = entry.Field
+		if type(field_name) ~= "string" or not Plan.Folders[field_name] or not Field.FieldNames[field_name] then
+			continue
+		end
+		if active_fields[field_name] then
+			continue
+		end
+
+		const text_ok_now, text, _, blocked = pcall(api.localRunes.GetButtonText, Player, model)
+		const combo_ok, combo = pcall(api.localRunes.FindCombo, Player, model)
+		if not text_ok_now or text ~= button_text or blocked or not combo_ok or not combo then
+			continue
+		end
+
+		local position: Vector3?
+		const cframe = entry.CFrame
+		if typeof(cframe) == "CFrame" then
+			position = cframe.Position
+		elseif typeof(entry.Position) == "Vector3" then
+			position = entry.Position
+		else
+			const pivot_ok, pivot = pcall(function()
+				return model:GetPivot()
+			end)
+			if pivot_ok and typeof(pivot) == "CFrame" then
+				position = pivot.Position
+			end
+		end
+
+		if position then
+			table.insert(out, {
+				id = id,
+				field = field_name,
+				model = model,
+				entry = entry,
+				position = position,
+			})
+		end
+	end
+
+	table.sort(out, function(a, b)
+		return tostring(a.id) < tostring(b.id)
+	end)
+	return out
+end
+
+const function FindActive(): ({ [string]: boolean }, string?, string?, Instance?, BasePart?)
+	const active_fields: { [string]: boolean } = {}
+	const happenings = workspace:FindFirstChild("Happenings")
+	const zones = workspace:FindFirstChild("FlowerZones")
+	if not happenings or not zones then
+		return active_fields
+	end
+
+	local found_field: string?
+	local found_kind: string?
+	local found_folder: Instance?
+	local found_zone: BasePart?
+
+	for _, kind in Plan.Order do
+		const folder = happenings:FindFirstChild(kind)
+		const field_name = Plan.Fields[kind]
+		if folder and field_name then
+			active_fields[field_name] = true
+			if not found_folder and Field.FieldNames[field_name] then
+				const zone = zones:FindFirstChild(field_name)
+				if zone and zone:IsA("BasePart") then
+					found_field, found_kind, found_folder, found_zone = field_name, kind, folder, zone
+				end
+			end
+		end
+	end
+
+	return active_fields, found_field, found_kind, found_folder, found_zone
+end
+
+export type AnomalyStatusRow = {
+	field: string,
+	kind: string,
+	name: string,
+	active: boolean,
+	summary: string,
+	rune: string,
+	rune_ready: boolean,
+}
+
+export type AnomaliesStatus = {
+	rows: { AnomalyStatusRow },
+	worker: string,
+	active_count: number,
+}
+
+const function GetStatus(): AnomaliesStatus
+	const rows: { AnomalyStatusRow } = {}
+	const happenings = workspace:FindFirstChild("Happenings")
+	const api = GetRuneAPI()
+	const ready_fields: { [string]: boolean } = {}
+
+	if api then
+		const ready = GetReadyRunes({}, true)
+		for _, item in ready do
+			ready_fields[item.field] = true
+		end
+	end
+
+	local active_count = 0
+	for _, kind in Plan.Order do
+		const field_name = Plan.Fields[kind]
+		const name = Plan.Names[kind]
+		const folder = if happenings then happenings:FindFirstChild(kind) else nil
+		const is_active = folder ~= nil
+		local summary = "No active anomaly"
+
+		if folder then
+			active_count += 1
+			const parts = { name }
+			const ok = pcall(function()
+				const function attribute(key: string): number?
+					const value = folder:GetAttribute(key)
+					return if type(value) == "number" then value else nil
+				end
+
+				const level = attribute("Level")
+				const rosebud = attribute("RosebudLevel")
+				const meter = attribute("Meter")
+				const score = attribute("Score")
+
+				if level then
+					table.insert(parts, `Level {math.floor(level + 0.5)}`)
+				end
+				if rosebud then
+					table.insert(parts, `Rosebud {math.floor(rosebud + 0.5)}`)
+				end
+				if meter then
+					table.insert(parts, `Meter {math.floor(meter + 0.5)}`)
+				end
+				if score then
+					table.insert(parts, `Score {math.floor(score + 0.5)}`)
+				end
+			end)
+			if not ok then
+				table.clear(parts)
+				table.insert(parts, name)
+			end
+			summary = table.concat(parts, " · ")
+		end
+
+		const rune_ready = ready_fields[field_name] == true
+		table.insert(rows, {
+			field = field_name,
+			kind = kind,
+			name = name,
+			active = is_active,
+			summary = summary,
+			rune = if rune_ready then "Ready" elseif api then "Not ready" else "Unavailable",
+			rune_ready = rune_ready,
+		})
+	end
+
+	return {
+		rows = rows,
+		worker = worker_status,
+		active_count = active_count,
+	}
+end
+
+const function snapshot(kind: string, folder: Instance): ({ Plan.AnomalyNode }?, number?)
+	const nodes: { Plan.AnomalyNode } = {}
+	const ok, good = pcall(function()
+		for _, model in folder:GetChildren() do
+			if kind == "SunflowerBeamsAnomaly" then
+				const raw = model:GetAttribute("Pos")
+				if typeof(raw) == "Vector3" then
+					local position = raw
+					const velocity = model:GetAttribute("Vel")
+					const at = model:GetAttribute("At")
+					if typeof(velocity) == "Vector3" and type(at) == "number" then
+						position += velocity * math.clamp(workspace:GetServerTimeNow() - at, 0, 0.3)
+					end
+					table.insert(nodes, {
+						position = position,
+						index = tonumber(string.match(model.Name, "(%d+)$")),
+						on = model:GetAttribute("On") == true,
+						radius = model:GetAttribute("Radius"),
+					})
+				end
+			else
+				const part_name = if kind == "BambooMinigame" then "Platform" else "Top"
+				const part = model:FindFirstChild(part_name)
+				if part and part:IsA("BasePart") then
+					local position = part.Position
+					if kind == "BambooMinigame" then
+						position += Vector3.new(0, part.Size.X * 0.5 + 3, 0)
+					end
+					table.insert(nodes, {
+						position = position,
+						solid = model:GetAttribute("Solid") == true,
+						locked = model:GetAttribute("Locked") == true,
+						up = model:GetAttribute("State") == "Up",
+						tenacious = model:GetAttribute("Tenacious") == true,
+						need = model:GetAttribute("Need"),
+						meter = model:GetAttribute("Meter"),
+					})
+				end
+			end
+		end
+		return folder:GetAttribute("Good")
+	end)
+
+	if not ok then
+		return nil
+	end
+	return nodes, typeof(good) == "number" and good or tonumber(good)
+end
+
+const function same_folder(field_name: string, kind: string, folder: Instance): boolean
+	const happenings = workspace:FindFirstChild("Happenings")
+	return happenings ~= nil and happenings:FindFirstChild(kind) == folder
+end
+
+const function Run(context: Types.Context, field_name: string, kind: string, folder: Instance, zone: BasePart)
+	const actor = State.Character
+	const humanoid = State.Humanoid
+	const root = State.Root
+	if not actor or not humanoid or not root or State.Character ~= actor then
+		return
+	end
+
+	const function active(): boolean
+		return StateConfig.anomalies_enabled == true
+			and StateConfig.autofarm == true
+			and State.Active == true
+			and not context.Cancelled
+			and State.Character == actor
+			and humanoid.Health > 0
+			and humanoid.Parent ~= nil
+			and same_folder(field_name, kind, folder)
+	end
+
+	const zone_info: Plan.FieldZone = zone
+	const console = State.Console
+	const label = Plan.Names[kind] or kind
+
+	if not Plan.contains(zone_info, root.Position, 2) then
+		worker_status = `Travelling to {field_name}`
+		if console then
+			console.Status(true, `Anomaly: travelling to {field_name}`)
+		end
+		if not Movement.Move(zone.Position, field_name, nil, true) or not active() then
+			if State.Character == actor and humanoid.Parent then
+				humanoid:Move(Vector3.zero, false)
+			end
+			worker_status = "Idle"
+			return
+		end
+	end
+
+	const started = os.clock()
+	local last_jump = -math.huge
+	local last_progress = started
+	local signature: string?
+
+	while active() and os.clock() - started < MAX_DURATION do
+		if root.Position.Y < zone.Position.Y - 12 then
+			break
+		end
+
+		const nodes, good = snapshot(kind, folder)
+		if not nodes then
+			break
+		end
+
+		const parts = {
+			tostring(folder:GetAttribute("Level")),
+			tostring(folder:GetAttribute("RosebudLevel")),
+			tostring(folder:GetAttribute("Meter")),
+			tostring(folder:GetAttribute("Score")),
+		}
+		for _, node in nodes do
+			table.insert(parts, `{tostring(node.meter)}:{tostring(node.solid)}:{tostring(node.up)}`)
+		end
+		const next_signature = table.concat(parts, "|")
+		const now = os.clock()
+		if next_signature ~= signature then
+			signature, last_progress = next_signature, now
+		elseif now - last_progress > PROGRESS_TIMEOUT then
+			break
+		end
+
+		const me = root.Position
+		const safe = function()
+			return true
+		end
+		local target, action = Plan.point(
+			kind,
+			zone_info,
+			me,
+			nodes,
+			good,
+			safe,
+			StateConfig.anomalies_tenacious
+		)
+
+		if
+			target
+			and not Plan.path_clear(
+				zone_info,
+				me,
+				target,
+				if kind == "SunflowerBeamsAnomaly" then nodes else nil,
+				good,
+				safe
+			)
+		then
+			target, action = nil, "Waiting for a clear anomaly path"
+		end
+
+		if console then
+			console.Status(true, `Anomaly: {action or `waiting for {label} targets`}`)
+		end
+		worker_status = action or `Waiting for {label} targets`
+
+		if target then
+			if
+				kind == "BambooMinigame"
+				and action == "Jump to Bamboo Shoot"
+				and humanoid.FloorMaterial ~= Enum.Material.Air
+				and now - last_jump > 1.2
+			then
+				Walk.Jump()
+				last_jump = now
+			end
+			humanoid:MoveTo(target)
+		else
+			humanoid:Move(Vector3.zero, false)
+		end
+
+		task.wait(0.08)
+	end
+
+	if State.Character == actor and humanoid.Parent then
+		humanoid:Move(Vector3.zero, false)
+	end
+	worker_status = "Idle"
+end
+
+export type AnomalyStart = {
+	field: string,
+	kind: string,
+	folder: Instance,
+	zone: BasePart,
+}
+
+const function TryActivate(
+	active_fields: { [string]: boolean },
+	active: () -> boolean
+): AnomalyStart?
+	if not StateConfig.anomalies_activate then
+		return nil
+	end
+
+	const api = GetRuneAPI()
+	if not api then
+		const now = os.clock()
+		if now - last_rune_notice > 60 then
+			last_rune_notice = now
+			const console = State.Console
+			if console then
+				console.Warn("Anomalies: Runes modules are unavailable")
+			end
+		end
+		return nil
+	end
+
+	const candidates = GetReadyRunes(active_fields)
+	if #candidates == 0 then
+		return nil
+	end
+
+	const candidate = candidates[1]
+	rune_retry[candidate.id] = os.clock() + RUNE_RETRY
+	worker_status = `Activating {Plan.Names[Plan.Folders[candidate.field]]} rune`
+
+	const console = State.Console
+	if console then
+		console.Status(true, `Anomaly: activating {Plan.Names[Plan.Folders[candidate.field]]} rune`)
+	end
+	if not Movement.Move(candidate.position, "Anomaly Rune", nil, true) or not active() then
+		return nil
+	end
+
+	const forge = api.localRunes.FindRune
+	const rune_ok, current_rune = pcall(forge, Player)
+	if not rune_ok or current_rune ~= candidate.model then
+		return nil
+	end
+
+	const text_ok, text, _, blocked = pcall(api.localRunes.GetButtonText, Player, candidate.model)
+	const combo_ok, combo = pcall(api.localRunes.FindCombo, Player, candidate.model)
+	const text_value = api.runes.Config.TEXT_BUTTON
+	if not text_ok or text ~= text_value or blocked or not combo_ok or not combo then
+		return nil
+	end
+
+	const pressed, press_error = pcall(api.localRunes.Press, Player, candidate.model)
+	if not pressed then
+		if console then
+			console.Warn(`Anomalies: rune press failed: {tostring(press_error)}`)
+		end
+		return nil
+	end
+
+	const deadline = os.clock() + RUNE_START_TIMEOUT
+	repeat
+		task.wait(0.2)
+		if not active() then
+			return nil
+		end
+		const _, field_name, kind, folder, zone = FindActive()
+		if field_name and kind and folder and zone and field_name == candidate.field then
+			return {
+				field = field_name,
+				kind = kind,
+				folder = folder,
+				zone = zone,
+			}
+		end
+	until os.clock() >= deadline
+
+	return nil
+end
+
+const function RunAnomalies(context: Types.Context): boolean
+	worker_status = "Idle"
+	const active_fields, field_name, kind, folder, zone = FindActive()
+	if field_name and kind and folder and zone then
+		Run(context, field_name, kind, folder, zone)
+		return true
+	end
+
+	const actor = State.Character
+	if not actor or State.Character ~= actor then
+		return true
+	end
+
+	const function active(): boolean
+		return StateConfig.anomalies_enabled == true
+			and StateConfig.autofarm == true
+			and State.Active == true
+			and not context.Cancelled
+			and State.Character == actor
+			and State.Humanoid.Health > 0
+			and State.Humanoid.Parent ~= nil
+	end
+
+	const started = TryActivate(active_fields, active)
+	if started then
+		Run(context, started.field, started.kind, started.folder, started.zone)
+	else
+		worker_status = "Idle"
+	end
+	return true
+end
+
+return {
+	Run = RunAnomalies,
+	GetRuneAPI = GetRuneAPI,
+	GetStatus = GetStatus,
+}
