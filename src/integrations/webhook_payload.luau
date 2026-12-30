@@ -86,8 +86,42 @@ const function Lines(lines: { string }): string
 	return text
 end
 
+type GraphData = {
+	Graph: string,
+	Minutes: number,
+	Best: string,
+	Hour: string,
+	Timestamp: string,
+	Icon: string,
+	Test: boolean,
+}
+
+-- The honey graph, drawn with block characters.
+const function Graph(data: GraphData)
+	return {
+		username = "Atlas BSS",
+		avatar_url = data.Icon,
+		embeds = {
+			{
+				author = { name = "Atlas BSS", icon_url = data.Icon },
+				title = if data.Test then "Honey Graph Test" else "Honey Graph",
+				description = if data.Minutes > 0
+					then `Last {data.Minutes} minutes\n\`\`\`\n{data.Graph}\n\`\`\``
+					else "Nothing measured yet, the first bar comes after a minute.",
+				color = 0xE5A93B,
+				fields = {
+					{ name = "Average per hour", value = data.Hour, inline = true },
+					{ name = "Best minute", value = data.Best, inline = true },
+				},
+				timestamp = data.Timestamp,
+			},
+		},
+	}
+end
+
 return {
 	Build = Build,
 	Completed = Completed,
 	Lines = Lines,
+	Graph = Graph,
 }

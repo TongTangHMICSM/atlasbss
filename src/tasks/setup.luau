@@ -7,6 +7,7 @@ require("@s/tasks/tabs/5.planters")
 require("@s/tasks/tabs/8.webhook")
 require("@s/tasks/tabs/9.settings")
 require("@s/tasks/tabs/10.config")
+require("@s/tasks/tabs/29.honey_graph")
 
 -- main
 require("@s/tasks/main/2.menus")

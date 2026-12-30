@@ -21,6 +21,14 @@ return UI.Tab("Webhook", "rbxassetid://10723426722", {
 		UI.Switch("Send Digital Bee Drives", "webhook_drives", true),
 	}, { Right = true, Enabled_D = true }),
 
+	UI.Folder("Graph Settings", {
+		UI.Label("The honey of the last hour, drawn with text."),
+		UI.Switch("Enabled", "webhook_graph", false),
+		UI.TextBox("Webhook URL (empty: same)", "webhook_graph_url", ""),
+		UI.Slider("Graph Interval (minutes)", "webhook_graph_interval", 10, 120, 60),
+		UI.Button("Send Test (Graph)", "webhook_graph_test"),
+	}),
+
 	UI.Folder("Dashboard", {
 		UI.Label("gumtune.net dashboard sync is not implemented in this build."),
 		UI.Label("The Discord webhook above is active."),
