@@ -45124,7 +45124,12 @@ ab.Folder("Windy Bee", {
 		ab.Slider("Min Level", "windy_min", 1, 25, 1),
 		ab.Slider("Max Level", "windy_max", 1, 25, 25),
 		ab.Switch("Stop Farming Degraded Loot", "windy_degrade", false, {
-			Tooltip = "Stop after the first Windy reward each day, before diminishing returns set in",
+			Tooltip = "Stop starting new Windy fights after the daily reward limit is reached",
+		}),
+		ab.Slider("Stop After N Rewards", "windy_degrade_limit", 1, 20, 1, {
+			Indent = true,
+			ShowIf = { Id = "windy_degrade" },
+			Tooltip = "Stops before the next Windy reward once this many have been observed today",
 		}),
 		ab.Slider("Max Daily Kills", "windy_max_kills", 1, 20, 5),
 		ab.Switch("Auto Donate Cloud Vials", "vials_donate", false, { Tooltip = "Auto toys also needs to be enabled" }),
@@ -52418,9 +52423,11 @@ ac.Add("huntwindy", function(o)
 	end
 	i = nil
 
-const r = if ae.windy_degrade then 1 else ae.windy_max_kills
-	const s = if p >= m and b.Count() < r then n() else nil
-	if not s then
+const r = math.max(1, ae.windy_max_kills or 1)
+	const s = math.max(1, math.floor(ae.windy_degrade_limit or 1))
+	const t = if ae.windy_degrade then math.min(r, s) else r
+	const u = if p >= m and b.Count() < t then n() else nil
+	if not u then
 		k = nil
 		o.SkipConvert = nil
 		o.SkipSprinklers = nil
@@ -52428,18 +52435,18 @@ const r = if ae.windy_degrade then 1 else ae.windy_max_kills
 		return true
 	end
 
-k = s.Field
-	if af.FieldName ~= s.Field then
-		ag.Set(s.Field)
+k = u.Field
+	if af.FieldName ~= u.Field then
+		ag.Set(u.Field)
 	end
-	const t = af.Console
-t.Status(true, "Fighting Windy Bee in", s.Field)
+	const v = af.Console
+v.Status(true, "Fighting Windy Bee in", u.Field)
 
-if ag.Find(af.Root.Position) == s.Field and not ak(s.Root, d) then
+if ag.Find(af.Root.Position) == u.Field and not ak(u.Root, d) then
 		return false
 	end
-	o.Avoid = { [s.Root] = d }
-	o.Origin = s.Root.Position
+	o.Avoid = { [u.Root] = d }
+	o.Origin = u.Root.Position
 	o.Range = e
 	return "farm"
 end)

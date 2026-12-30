@@ -104,7 +104,12 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Slider("Min Level", "windy_min", 1, 25, 1),
 		UI.Slider("Max Level", "windy_max", 1, 25, 25),
 		UI.Switch("Stop Farming Degraded Loot", "windy_degrade", false, {
-			Tooltip = "Stop after the first Windy reward each day, before diminishing returns set in",
+			Tooltip = "Stop starting new Windy fights after the daily reward limit is reached",
+		}),
+		UI.Slider("Stop After N Rewards", "windy_degrade_limit", 1, 20, 1, {
+			Indent = true,
+			ShowIf = { Id = "windy_degrade" },
+			Tooltip = "Stops before the next Windy reward once this many have been observed today",
 		}),
 		UI.Slider("Max Daily Kills", "windy_max_kills", 1, 20, 5),
 		UI.Switch("Auto Donate Cloud Vials", "vials_donate", false, { Tooltip = "Auto toys also needs to be enabled" }),

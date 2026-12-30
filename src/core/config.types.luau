@@ -125,6 +125,7 @@ export type StateConfig = {
 	windy_min: number,
 	windy_max: number,
 	windy_degrade: boolean,
+	windy_degrade_limit: number,
 	windy_max_kills: number,
 	vials_donate: boolean,
 	vials_min: number,

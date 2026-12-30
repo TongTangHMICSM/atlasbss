@@ -91,8 +91,9 @@ Manager.Add("huntwindy", function(context)
 	end
 	loot_field = nil
 
-	--- Diminishing marginal utility starts with the second Windy reward of the day.
-	const limit = if StateConfig.windy_degrade then 1 else StateConfig.windy_max_kills
+	const max_kills = math.max(1, StateConfig.windy_max_kills or 1)
+	const degrade_limit = math.max(1, math.floor(StateConfig.windy_degrade_limit or 1))
+	const limit = if StateConfig.windy_degrade then math.min(max_kills, degrade_limit) else max_kills
 	const windy = if now >= paused_until and Daily.Count() < limit then find() else nil
 	if not windy then
 		fighting = nil
