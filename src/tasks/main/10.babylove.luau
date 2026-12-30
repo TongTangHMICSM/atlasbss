@@ -1,4 +1,5 @@
--- Waits for Baby Love, then farms white or neutral fields while the x2 pollen buff is active.
+-- Waits for Baby Love only for King Beetle and Tunnel Bear, farming their entrance fields
+-- to trigger Baby Bee while waiting. Outside a boss fight, farms white/neutral fields during the buff.
 const Manager = require("@s/core/manager")
 const Config = require("@s/core/config")
 const StateConfig = Config.State
@@ -35,51 +36,47 @@ const function remaining(): number?
 	return if left > 0 then left else nil
 end
 
-const function bucket_has(bucket: any): boolean
-	if type(bucket) ~= "table" then
-		return false
-	end
-	for model in bucket do
-		if typeof(model) == "Instance" and model.Parent then
-			return true
-		end
-	end
-	return false
-end
-
---- Only hold for bosses the player has asked the script to fight.
-const function boss_available(): boolean
-	const vicious = Items.Vicious
-	if StateConfig.vicious and vicious and vicious.Instance and vicious.Instance.Parent then
-		return true
-	end
-	if StateConfig.mondo and Items.Mondo and Items.Mondo.Parent then
-		return true
-	end
-	if StateConfig.windy and bucket_has(Items.WindyMob) then
-		return true
-	end
-	if StateConfig.snowbear and bucket_has(Items.Snowbear) then
-		return true
-	end
-	if StateConfig.commando and bucket_has(Items.Commando) then
-		return true
-	end
-	if StateConfig.crab and Items.CocoCrab and Items.CocoCrab.Parent then
-		return true
+--- The entrance field for the two bosses that use the Baby Love luck wait.
+const function boss_target(): (string?, string?)
+	if StateConfig.tunnel_bear and Items.TunnelBear and Items.TunnelBear.Parent then
+		return "Pineapple Patch", "Tunnel Bear"
 	end
 	if StateConfig.king_beetle and Items.KingBeetle and Items.KingBeetle.Parent then
-		return true
+		return "Blue Flower Field", "King Beetle"
 	end
-	if StateConfig.tunnel_bear and Items.TunnelBear and Items.TunnelBear.Parent then
-		return true
-	end
-	return false
+	return nil, nil
 end
 
 Manager.Add("babylove", function(context)
 	const left = remaining()
 	const console = State.Console
+	const entrance, boss_name = boss_target()
+
+	if entrance then
+		if StateConfig.baby_love and not left then
+			if Field.FieldNames[entrance] then
+				if State.FieldName ~= entrance then
+					Field.Set(entrance, true, true)
+				end
+				if console then
+					console.Status(true, string.format("Waiting for Baby Love (%s): farming %s", boss_name, entrance))
+				end
+				context.SkipConvert = true
+				context.SkipSprinklers = true
+				context.SkipMats = true
+				return "farm"
+			end
+			if console then
+				console.Status(true, "Waiting for Baby Love")
+			end
+			return false
+		end
+		if left and console then
+			console.Status(true, string.format("Baby Love active: %.0fs", left))
+		end
+		return true
+	end
+
 	if left then
 		if StateConfig.baby_love_farm then
 			const target = white_field()
@@ -100,12 +97,6 @@ Manager.Add("babylove", function(context)
 		return true
 	end
 
-	if StateConfig.baby_love and boss_available() then
-		if console then
-			console.Status(true, "Waiting for Baby Love")
-		end
-		return false
-	end
 	return true
 end)
 

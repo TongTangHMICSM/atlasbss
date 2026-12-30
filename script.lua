@@ -51169,80 +51169,70 @@ const c = af.GetBuffInfo(ai)
 	return if d > 0 then d else nil
 end
 
-const function c(d)
-if type(d) ~= "table" then
-		return false
-	end
-	for e in d do
-		if typeof(e) == "Instance" and e.Parent then
-			return true
-		end
-	end
-	return false
-end
-
-const function d()
-const e = ah.Vicious
-	if ad.vicious and e and e.Instance and e.Instance.Parent then
-		return true
-	end
-	if ad.mondo and ah.Mondo and ah.Mondo.Parent then
-		return true
-	end
-	if ad.windy and c(ah.WindyMob) then
-		return true
-	end
-	if ad.snowbear and c(ah.Snowbear) then
-		return true
-	end
-	if ad.commando and c(ah.Commando) then
-		return true
-	end
-	if ad.crab and ah.CocoCrab and ah.CocoCrab.Parent then
-		return true
+const function c()
+if ad.tunnel_bear and ah.TunnelBear and ah.TunnelBear.Parent then
+		return "Pineapple Patch", "Tunnel Bear"
 	end
 	if ad.king_beetle and ah.KingBeetle and ah.KingBeetle.Parent then
-		return true
+		return "Blue Flower Field", "King Beetle"
 	end
-	if ad.tunnel_bear and ah.TunnelBear and ah.TunnelBear.Parent then
-		return true
-	end
-	return false
+	return nil, nil
 end
 
-ab.Add("babylove", function(e)
-	const f = b()
-	const g = ae.Console
-	if f then
+ab.Add("babylove", function(d)
+	const e = b()
+	const f = ae.Console
+	const g, h = c()
+
+if g then
+		if ad.baby_love and not e then
+			if ag.FieldNames[g] then
+				if ae.FieldName ~= g then
+					ag.Set(g, true, true)
+				end
+				if f then
+					f.Status(true, string.format("Waiting for Baby Love (%s): farming %s", h, g))
+				end
+				d.SkipConvert = true
+				d.SkipSprinklers = true
+				d.SkipMats = true
+				return "farm"
+			end
+			if f then
+				f.Status(true, "Waiting for Baby Love")
+			end
+			return false
+		end
+		if e and f then
+			f.Status(true, string.format("Baby Love active: %.0fs", e))
+		end
+		return true
+	end
+
+if e then
 		if ad.baby_love_farm then
-			const h = ak()
-			if h then
-				if ae.FieldName ~= h then
-					ag.Set(h, true, true)
+			const i = ak()
+			if i then
+				if ae.FieldName ~= i then
+					ag.Set(i, true, true)
 				end
-				if g then
-					g.Status(true, string.format("Baby Love: farming %s (%.0fs)", h, f))
+				if f then
+					f.Status(true, string.format("Baby Love: farming %s (%.0fs)", i, e))
 				end
-				e.SkipConvert = true
+				d.SkipConvert = true
 				return "farm"
 			end
 		end
-		if g then
-			g.Status(true, string.format("Baby Love active: %.0fs", f))
+		if f then
+			f.Status(true, string.format("Baby Love active: %.0fs", e))
 		end
 		return true
 	end
 
-if ad.baby_love and d() then
-		if g then
-			g.Status(true, "Waiting for Baby Love")
-		end
-		return false
-	end
-	return true
+return true
 end)
 
-const function e()
+const function d()
 	ab.Cancel(
 		"babylove",
 		ad.baby_love or ad.baby_love_farm,
@@ -51252,9 +51242,9 @@ const function e()
 	)
 end
 
-e()
-ac.OnChange("baby_love", e)
-ac.OnChange("baby_love_farm", e)
+d()
+ac.OnChange("baby_love", d)
+ac.OnChange("baby_love_farm", d)
 return nil
 end a.cn=function()local ab=a.cache.cn if not ab then ab={c=aa()}a.cache.cn=ab end return ab.c end end do local function aa()
 
