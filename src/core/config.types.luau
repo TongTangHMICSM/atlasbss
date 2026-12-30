@@ -458,6 +458,7 @@ export type StateConfig = {
 	hide_balloons: boolean,
 	hide_textures: boolean,
 	hide_decorations: boolean,
+	hide_3d_rendering: boolean,
 	hide_other_players: boolean,
 	hide_bss_ui: boolean,
 	hide_main: boolean,

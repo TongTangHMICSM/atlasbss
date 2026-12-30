@@ -152,6 +152,11 @@ return function(title_text: string): Types.UI
 	screen.Destroying:Connect(function()
 		State.Active = false
 		CloseWebsocket()
+		if Services.RunService.Set3dRenderingEnabled then
+			pcall(function()
+				Services.RunService:Set3dRenderingEnabled(true)
+			end)
+		end
 
 		Listeners.DisconnectAll()
 		Tasks.CancelAll()

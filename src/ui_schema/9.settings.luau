@@ -63,6 +63,7 @@ return UI.Tab("Settings", Utils.SettingsIcon, {
 			Confirm = "Turn this off and rejoin to restore decorations. Press again within 4 seconds to confirm.",
 			ConfirmOn = "Enable",
 		}),
+		UI.Switch("Disable 3D Rendering", "hide_3d_rendering", false),
 		UI.Switch("Hide Other Players", "hide_other_players", false),
 		UI.Switch("Hide BSS UI", "hide_bss_ui", false),
 		UI.Switch("Anti Lag", "hide_main", false),

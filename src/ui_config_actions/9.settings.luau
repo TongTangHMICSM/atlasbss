@@ -1,5 +1,7 @@
 const Utils = require("@s/library/utils")
-const OnChange = require("@s/core/config").OnChange
+const Config = require("@s/core/config")
+const OnChange = Config.OnChange
+const StateConfig = Config.State
 const Listeners = require("@s/core/listeners")
 const Hooks = require("@s/listeners/state").List
 
@@ -17,6 +19,20 @@ const Websocket = require("@s/integrations/websocket")
 const RBCMobsToggle = require("@s/listeners/functions/rbc_mobs")
 
 OnChange("enable_websocket", Websocket.Connect)
+
+const function set_3d_rendering(enabled: boolean)
+	if not RunService or not RunService.Set3dRenderingEnabled then
+		return
+	end
+	pcall(function()
+		RunService:Set3dRenderingEnabled(enabled)
+	end)
+end
+
+OnChange("hide_3d_rendering", function(value)
+	set_3d_rendering(value ~= true)
+end)
+set_3d_rendering(StateConfig.hide_3d_rendering ~= true)
 
 OnChange("color", function(value)
 	if type(value) == "string" then

@@ -5506,39 +5506,33 @@ if d == 1 then
 	end
 
 const e = c[1].Position
-	local f, g, h = e.X, e.Y, e.Z
-	local i, j, k = f, g, h
+	local f, g = e, e
 
-for l = 2, d do
-		const m = c[l].Position
-		f = math.min(f, m.X)
-		g = math.min(g, m.Y)
-		h = math.min(h, m.Z)
-
-i = math.max(i, m.X)
-		j = math.max(j, m.Y)
-		k = math.max(k, m.Z)
+for h = 2, d do
+		const i = c[h].Position
+		f = f:Min(i)
+		g = g:Max(i)
 	end
 
-const l, m, n = i - f, j - g, k - h
-	const o= if l >= m and l >= n then "X" elseif m >= n then "Y" else "Z"
+const h = g - f
+	const i= if h.X >= h.Y and h.X >= h.Z then "X" elseif h.Y >= h.Z then "Y" else "Z"
 
-table.sort(c, function(p, q)
-		return p.Position[o] < q.Position[o]
+table.sort(c, function(j, k)
+		return j.Position[i] < k.Position[i]
 	end)
 
-const p = (d + 1) // 2
-	const q= {}
-	const r= {}
+const j = (d + 1) // 2
+	const k= {}
+	const l= {}
 
-table.move(c, 1, p - 1, 1, q)
-	table.move(c, p + 1, d, 1, r)
+table.move(c, 1, j - 1, 1, k)
+	table.move(c, j + 1, d, 1, l)
 
 return {
-		Entry = c[p],
-		Axis = o,
-		Left = b(q),
-		Right = b(r),
+		Entry = c[j],
+		Axis = i,
+		Left = b(k),
+		Right = b(l),
 	}
 end
 
@@ -40451,61 +40445,77 @@ hookfunction(n, newcclosure(B))
 end
 end a.aM=function()local ab=a.cache.aM if not ab then ab={c=aa()}a.cache.aM=ab end return ab.c end end do local function aa()
 const ab = a.aK()
-const b = a.h().OnChange
-const c = a.e()
-const d = a.x().List
+const b = a.h()
+const c = b.OnChange
+const d = b.State
+const e = a.e()
+const f = a.x().List
 
-const e = a.a()
-const f = e.Players
-const g = e.LocalPlayer
-const h = e.RunService
-const i = e.Lighting
+const g = a.a()
+const h = g.Players
+const i = g.LocalPlayer
+const j = g.RunService
+const k = g.Lighting
 
-const j = a.d()
-const k = j.SecureCall
-const l = a.a()
+const l = a.d()
+const m = l.SecureCall
+const n = a.a()
 .ReplicatedStorage.LocalBees
 
-const m = a.aL()
-const n = a.aM()
+const o = a.aL()
+const p = a.aM()
 
-b("enable_websocket", m.Connect)
+c("enable_websocket", o.Connect)
 
-b("color", function(o)
-	if type(o) == "string" then
-		ab.SetMainColor(Color3.fromHex(o))
+const function q(r)
+	if not j or not j.Set3dRenderingEnabled then
+		return
+	end
+	pcall(function()
+		j:Set3dRenderingEnabled(r)
+	end)
+end
+
+c("hide_3d_rendering", function(r)
+	q(r ~= true)
+end)
+q(d.hide_3d_rendering ~= true)
+
+c("color", function(r)
+	if type(r) == "string" then
+		ab.SetMainColor(Color3.fromHex(r))
 	end
 end)
 
 do
-	b("hide_bees", function(o)
-		n(o)
-		const p = j.LocalBees
-		const q = p.UpdateAppearance
+	c("hide_bees", function(r)
+		p(r)
+		const s = l.LocalBees
+		const t = s.UpdateAppearance
 
-if o and not c.Get"hide_bees"then
-			const r = workspace.Bees.ChildAdded:Connect(function(r)
-				h.Heartbeat:Wait()
-				r:Destroy()
+if r and not e.Get"hide_bees"then
+			const u = workspace.Bees.ChildAdded:Connect(function(u)
+				j.Heartbeat:Wait()
+				u:Destroy()
 			end)
 
 workspace.Bees:ClearAllChildren()
-			c.Add("hide_bees", r)
+			e.Add("hide_bees", u)
 
-if not isfunctionhooked(q) then
-				hookfunction(q, function() end)
-				d[q] = true
+if not isfunctionhooked(t) then
+				hookfunction(t, function() end)
+				f[t] = true
 			end
-		elseif not o then
-			c.Disconnect"hide_bees"
-			if isfunctionhooked(q) then
-				restorefunction(q)
-				d[q] = nil
+		elseif not r then
+			e.Disconnect"hide_bees"
+			if isfunctionhooked(t) then
+				restorefunction(t)
+				f[t] = nil
 
-for r, s in k(p.GetOwnerBeeArrays, l) do
-					for t, u in s do
-						if u.Body and not u.Body.Parent then
-							k(p.CreateBody, l, u)
+for u, v in m(s.GetOwnerBeeArrays, n) do
+					for w, x in v do
+						if x.Body and not x.Body.Parent then
+							m(s.CreateBody, n, x)
 						end
 					end
 				end
@@ -40513,127 +40523,127 @@ for r, s in k(p.GetOwnerBeeArrays, l) do
 		end
 	end)
 
-b("hide_flowers", function(o)
-		if o then
-			local p = workspace:FindFirstChild"Flowers"
-if p then
-				p:Destroy()
+c("hide_flowers", function(r)
+		if r then
+			local s = workspace:FindFirstChild"Flowers"
+if s then
+				s:Destroy()
 			end
 
-local q = j.UpdateFieldBoostParticles
-			if not isfunctionhooked(q) then
-				hookfunction(q, function() end)
-			end
-		end
-	end)
-
-b("hide_balloons", function(o)
-		if o then
-			local p = workspace.Balloons:FindFirstChild"FieldBalloons"
-if p then
-				p:Destroy()
+local t = l.UpdateFieldBoostParticles
+			if not isfunctionhooked(t) then
+				hookfunction(t, function() end)
 			end
 		end
 	end)
 
-b("hide_other_players", function(o)
-		if o and not c.Get"hide_other_players"then
-			const function p(q)
-				if q ~= g then
-					const r = q.Character
-					if r then
-						r:Destroy()
+c("hide_balloons", function(r)
+		if r then
+			local s = workspace.Balloons:FindFirstChild"FieldBalloons"
+if s then
+				s:Destroy()
+			end
+		end
+	end)
+
+c("hide_other_players", function(r)
+		if r and not e.Get"hide_other_players"then
+			const function s(t)
+				if t ~= i then
+					const u = t.Character
+					if u then
+						u:Destroy()
 					end
 
-c.Add(q.Name, q.CharacterAdded:Connect(function(s)
-						s:Destroy()
+e.Add(t.Name, t.CharacterAdded:Connect(function(v)
+						v:Destroy()
 					end))
 				end
 			end
 
-for q, r in f:GetPlayers() do
-				p(r)
+for t, u in h:GetPlayers() do
+				s(u)
 			end
 
-c.Add("hide_other_players", f.PlayerAdded:Connect(p))
-		elseif not o then
-			c.Disconnect"hide_other_players"
+e.Add("hide_other_players", h.PlayerAdded:Connect(s))
+		elseif not r then
+			e.Disconnect"hide_other_players"
 
-for p, q in f:GetPlayers() do
-				c.Disconnect(q.Name)
+for s, t in h:GetPlayers() do
+				e.Disconnect(t.Name)
 			end
 		end
 	end)
 
-b("hide_bss_ui", function(o)
-		g.PlayerGui.ScreenGui.Enabled = not o
+c("hide_bss_ui", function(r)
+		i.PlayerGui.ScreenGui.Enabled = not r
 	end)
 
-local o
-local p
-local q
+local r
+local s
+local t
 
-b("hide_main", function(r)
-		if r and not c.Get"hide_main"then
-			const s = j.Cache()
-			const t = workspace.Terrain
+c("hide_main", function(u)
+		if u and not e.Get"hide_main"then
+			const v = l.Cache()
+			const w = workspace.Terrain
 
-p = settings().Rendering.QualityLevel
+s = settings().Rendering.QualityLevel
 			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
 
-q = s.Settings.PollenPopUps ~= false
-			if q then
-				s.Settings.PollenPopUps = false
-				j.Event.PlayerSettingsEvent("PollenPopUps", false)
+t = v.Settings.PollenPopUps ~= false
+			if t then
+				v.Settings.PollenPopUps = false
+				l.Event.PlayerSettingsEvent("PollenPopUps", false)
 			end
 
-o = {
-				[t] = {
-					WaterWaveSize = t.WaterWaveSize,
-					WaterWaveSpeed = t.WaterWaveSpeed,
-					WaterReflectance = t.WaterReflectance,
-					WaterTransparency = t.WaterTransparency,
+r = {
+				[w] = {
+					WaterWaveSize = w.WaterWaveSize,
+					WaterWaveSpeed = w.WaterWaveSpeed,
+					WaterReflectance = w.WaterReflectance,
+					WaterTransparency = w.WaterTransparency,
 				},
-				[i] = {
-					GlobalShadows = i.GlobalShadows,
-					FogEnd = i.FogEnd,
-					FogStart = i.FogStart,
-					Brightness = i.Brightness,
+				[k] = {
+					GlobalShadows = k.GlobalShadows,
+					FogEnd = k.FogEnd,
+					FogStart = k.FogStart,
+					Brightness = k.Brightness,
 				},
 			}
 
-t.WaterWaveSize = 0
-			t.WaterWaveSpeed = 0
-			t.WaterReflectance = 0
-			t.WaterTransparency = 0
+w.WaterWaveSize = 0
+			w.WaterWaveSpeed = 0
+			w.WaterReflectance = 0
+			w.WaterTransparency = 0
 
-i.GlobalShadows = false
-			i.FogEnd = math.huge
-			i.FogStart = math.huge
-			i.Brightness = 0
+k.GlobalShadows = false
+			k.FogEnd = math.huge
+			k.FogStart = math.huge
+			k.Brightness = 0
 
-c.Add("hide_main", i.Changed:Connect(function()
-				i.GlobalShadows = false
-				i.FogEnd = math.huge
-				i.FogStart = math.huge
-				i.Brightness = 0
+e.Add("hide_main", k.Changed:Connect(function()
+				k.GlobalShadows = false
+				k.FogEnd = math.huge
+				k.FogStart = math.huge
+				k.Brightness = 0
 			end))
-		elseif not r and o and p and q ~= nil then
-			c.Disconnect"hide_main"
+		elseif not u and r and s and t ~= nil then
+			e.Disconnect"hide_main"
 
-for s, t in o do
-				for u, v in t do
-					(s )[u] = v
+for v, w in r do
+				for x, y in w do
+					(v )[x] = y
 				end
 			end
 
-o = nil
-			settings().Rendering.QualityLevel = p
+r = nil
+			settings().Rendering.QualityLevel = s
 
-const s = j.Cache()
-			if s.Settings.PollenPopUps ~= q then
-				s.Settings.PollenPopUps = q
-				j.Event.PlayerSettingsEvent("PollenPopUps", q)
+const v = l.Cache()
+			if v.Settings.PollenPopUps ~= t then
+				v.Settings.PollenPopUps = t
+				l.Event.PlayerSettingsEvent("PollenPopUps", t)
 			end
 		end
 	end)
@@ -45819,6 +45829,7 @@ ab.Switch("Hide Duped Tokens", "hide_duped_tokens", false),
 			Confirm = "Turn this off and rejoin to restore decorations. Press again within 4 seconds to confirm.",
 			ConfirmOn = "Enable",
 		}),
+		ab.Switch("Disable 3D Rendering", "hide_3d_rendering", false),
 		ab.Switch("Hide Other Players", "hide_other_players", false),
 		ab.Switch("Hide BSS UI", "hide_bss_ui", false),
 		ab.Switch("Anti Lag", "hide_main", false),
@@ -47379,7 +47390,13 @@ if B == nil then
 					end
 
 table.sort(C)
-					z.Value.Text = if #C > 0 then table.concat(C, ", ") else "None"
+					const D = table.concat(C, ", ")
+
+if x.Blacklist then
+						z.Value.Text = if D == "" then "All" else `All except {D}`
+					else
+						z.Value.Text = if D == "" then "None" else D
+					end
 				else
 					z.Value.Text = tostring(B)
 				end
@@ -48021,31 +48038,32 @@ const function g(
 	k,
 	l,
 	m,
-	n
+	n,
+	o
 )
-const function o()
-return l.Visible and not n.IsHidden()
+const function p()
+return m.Visible and not o.IsHidden()
 	end
 
-const function p()
-		m.Select()
-		m.SelectGroup(n)
-		n.SetOpen(true)
+const function q()
+		n.Select()
+		n.SelectGroup(o)
+		o.SetOpen(true)
 
 task.delay(0.12, function()
-			local q = l.Parent
-			while q and not q:IsA"ScrollingFrame"do
-				q = q.Parent
+			local r = m.Parent
+			while r and not r:IsA"ScrollingFrame"do
+				r = r.Parent
 			end
 
-if not q or not q:IsA"ScrollingFrame"then
+if not r or not r:IsA"ScrollingFrame"then
 				return
 			end
 
-const r = l.AbsolutePosition.Y - q.AbsolutePosition.Y + q.CanvasPosition.Y - 12
-			const s = math.max(0, q.AbsoluteCanvasSize.Y - q.AbsoluteWindowSize.Y)
-			q.CanvasPosition = Vector2.new(0, math.clamp(r, 0, s))
-			ae(l)
+const s = m.AbsolutePosition.Y - r.AbsolutePosition.Y + r.CanvasPosition.Y - 12
+			const t = math.max(0, r.AbsoluteCanvasSize.Y - r.AbsoluteWindowSize.Y)
+			r.CanvasPosition = Vector2.new(0, math.clamp(s, 0, t))
+			ae(m)
 		end)
 	end
 
@@ -48054,9 +48072,10 @@ return {
 		Path = i,
 		Kind = j,
 		ID = k,
+		Blacklist = l,
 		SearchText = string.lower(`{h}{k or ""}`),
-		IsAvailable = o,
-		NavigateTo = p,
+		IsAvailable = p,
+		NavigateTo = q,
 	}
 end
 
@@ -48125,6 +48144,7 @@ const w = if u and u.Title ~= t.Title
 for x, y in t.Children do
 				local z
 local A
+local B = false
 
 if y.Kind == "label" then
 					ai(v.Box, y.Text, y.ID, y.Options)
@@ -48136,42 +48156,43 @@ if y.Kind == "label" then
 					z = d(v.Box, y.Title, y.ID, y.Options)
 					A = "Button"
 				elseif y.Kind == "switch" then
-					const B = ac.Values[y.ID]
-					const C = if type(B) == "boolean" then B else y.Default
+					const C = ac.Values[y.ID]
+					const D = if type(C) == "boolean" then C else y.Default
 
-z = aj(v.Box, y.Title, y.ID, C, f, y.Options)
+z = aj(v.Box, y.Title, y.ID, D, f, y.Options)
 					A = "Switch"
 				elseif y.Kind == "dropdown" then
-					const B = ac.Values[y.ID]
-					const C = if B ~= nil then B else y.Default
+					const C = ac.Values[y.ID]
+					const D = if C ~= nil then C else y.Default
 
-const D = y.Options
-					const E = if D and D.Clear then ac.RunAction else f
+const E = y.Options
+					const F = if E and E.Clear then ac.RunAction else f
+					B = E ~= nil and E.Blacklist == true
 
-local F
-F = ak(
+local G
+G = ak(
 						v.Box,
 						y.Title,
 						y.ID,
 						y.Values,
-						C,
-						E,
 						D,
-						function(G)
-							v.SetChildHeight(F, G)
+						F,
+						E,
+						function(H)
+							v.SetChildHeight(G, H)
 						end
 					)
 
-z = F
+z = G
 					A = "Dropdown"
 				elseif y.Kind == "slider" then
 					A = "Slider"
-					const B = ac.Values[y.ID]
+					const C = ac.Values[y.ID]
 
-const C = if type(B) == "number"
-							and B <= y.Max
-							and B >= y.Min
-						then B
+const D = if type(C) == "number"
+							and C <= y.Max
+							and C >= y.Min
+						then C
 						else (y.Default or y.Min)
 
 z = b(
@@ -48180,36 +48201,39 @@ z = b(
 						y.ID,
 						y.Min,
 						y.Max,
-						C,
+						D,
 						f,
 						y.Options
 					)
 				elseif y.Kind == "textbox" then
-					const B = ac.Values[y.ID]
-					const C = if B ~= nil then B else y.Default
-					const D = y.Options
+					const C = ac.Values[y.ID]
+					const D = if C ~= nil then C else y.Default
+					const E = y.Options
 
-const E= if D and D.Clear
+const F= if E and E.Clear
 						then ac.RunAction
 						else f
 
-z = c(v.Box, y.Title, y.ID, C, E, D)
+z = c(v.Box, y.Title, y.ID, D, F, E)
 					A = "TextBox"
 				elseif y.Kind == "colorpicker" then
-					const B = ac.Values[y.ID]
+					const C = ac.Values[y.ID]
 
-const C = if type(B) ~= "string"
+const D = if type(C) ~= "string"
 						then (y.Default or `#{ad.OriginalColor:ToHex()}`)
-						else B
+						else C
 
-z = e(h, v.Box, y.Title, y.ID, C, f, y.Options)
+z = e(h, v.Box, y.Title, y.ID, D, f, y.Options)
 					A = "ColorPicker"
 				else
 					warn(`Unknown item kind: {y.Kind}`)
 					continue
 				end
 
-table.insert(j, g(y.Title, w, A, y.ID, z, q, v))
+table.insert(
+					j,
+					g(y.Title, w, A, y.ID, B, z, q, v)
+				)
 			end
 		end
 
@@ -48372,6 +48396,11 @@ if D.KeyCode == Enum.KeyCode.F and (
 n.Destroying:Connect(function()
 		ac.Active = false
 		ak()
+		if ad.RunService.Set3dRenderingEnabled then
+			pcall(function()
+				ad.RunService:Set3dRenderingEnabled(true)
+			end)
+		end
 
 ah.DisconnectAll()
 		ai.CancelAll()
@@ -54258,34 +54287,40 @@ if o and ad.convert_reset then
 return "balloon"
 end
 
-const function o(p, q)
+const function o()
+const p = b.Task1
+	const q = ac.Priorities.wreath
+	return p ~= nil and q ~= nil and p.Priority > q and not c.Passive and al()
+end
+
+const function p(q, r)
 if c.Cancelled or c.Cancelled2 then
 		return nil
 	end
 
-const r = i()
-	const s = if p then af() else nil
-	const t = if s then s.PlayerActiveTimes else nil
-	const u = workspace:GetServerTimeNow()
+const s = i()
+	const t = if q then af() else nil
+	const u = if t then t.PlayerActiveTimes else nil
+	const v = workspace:GetServerTimeNow()
 
-if t then
-		const v = t["Micro-Converter"]
-		const w = t.Coconut
+if u then
+		const w = u["Micro-Converter"]
+		const x = u.Coconut
 
-if v and u - v < 5 or w and u - w < 10 then
+if w and v - w < 5 or x and v - x < 10 then
 			return nil
 		end
 	end
 
-const v = b.Character
-	const w = b.Root
+const w = b.Character
+	const x = b.Root
 
-if s and t and m(s, t, r, u, w) then
+if t and u and m(t, u, s, v, x) then
 		return nil
 	end
 
 if
-		p
+		q
 		and (
 			ad.pop_star and (ae.GetBuffInfo"Pop Star Aura"or ae.GetBuffInfo"Tidal Surge")
 			or ad.scorching and ae.GetBuffInfo"Scorching Star Aura"
@@ -54296,20 +54331,20 @@ or ae.GetBuffInfo"Festive Blessing"
 		return nil
 	end
 
-if q and r > 0 then
+if r and s > 0 then
 		return "honey"
 	end
 
-const x = if ad.convert_balloon then af().HiveBalloon else nil
+const y = if ad.convert_balloon then af().HiveBalloon else nil
 
-if q and x and l() then
+if r and y and l() then
 		return "balloon"
 	end
 
-if x then
-		const y = ae.GetBuffInfo"Balloon Blessing"
-if not y or 3600 - (u - y) <= ad.convert_balloon_at * 60 then
-			return n(p, v, t)
+if y then
+		const z = ae.GetBuffInfo"Balloon Blessing"
+if not z or 3600 - (v - z) <= ad.convert_balloon_at * 60 then
+			return n(q, w, u)
 		end
 	end
 
@@ -54318,21 +54353,21 @@ if ad.convert_wait and (not h or os.clock() - h < ad.convert_wait_time) then
 	end
 
 if
-		(x or ad.convert_honey)
-		and r >= ad.convert_honey_at
+		(y or ad.convert_honey)
+		and s >= ad.convert_honey_at
 		and (
 			not ad.convert_field
 			or h == 0
-			or b.FieldName and ai(w.Position) == b.FieldName
-			or (w.Position - ag.MasterRoomShop).Magnitude < 20
+			or b.FieldName and ai(x.Position) == b.FieldName
+			or (x.Position - ag.MasterRoomShop).Magnitude < 20
 		)
 	then
-		if x and l() then
-			return n(p, v, t)
+		if y and l() then
+			return n(q, w, u)
 		end
 
 if ad.convert_honey and not ae.GetBuffInfo"Festive Blessing"then
-			if p and al() then
+			if q and o() then
 				return "wreath"
 			end
 
@@ -54347,62 +54382,62 @@ return "honey"
 return nil
 end
 
-local p
+local q
 
-ac.Add("convert", function(q, r)
-	if not p then
-		p = g.Honeycomb.Value
+ac.Add("convert", function(r, s)
+	if not q then
+		q = g.Honeycomb.Value
 	end
 
-if not p or (not r and not ad.convert_honey and not ad.convert_balloon) then
+if not q or (not s and not ad.convert_honey and not ad.convert_balloon) then
 		return true
 	end
 
-const s = p.Phase
-	const t = p.Platform.Value
-	const u = o(true, s.Value ~= "Idle")
+const t = q.Phase
+	const u = q.Platform.Value
+	const v = p(true, t.Value ~= "Idle")
 
-if not u and not r then
+if not v and not s then
 		return true
-	elseif u == "restart" then
+	elseif v == "restart" then
 		return false
-	elseif u == "wreath" and not r then
+	elseif v == "wreath" and not s then
 		ac.EnabledTasks.wreath = true
 		return false
 	end
 
-const v = b.Console
-v.Status(true, "Converting", if r then "honey for rbc" else u)
+const w = b.Console
+w.Status(true, "Converting", if s then "honey for rbc" else v)
 
-while o(nil, true) and f.Heartbeat:Wait() do
+while p(nil, true) and f.Heartbeat:Wait() do
 		if not ak(g.SpawnPos.Value.Position, "Hive") then
 			return false
 		end
 
 if ad.convert_balloon and ad.convert_enzymes and af().HiveBalloon then
-			ah(q, { Skip = true, Enzymes = true })
+			ah(r, { Skip = true, Enzymes = true })
 		end
 
 if ad.convert_cool_breeze and not ae.GetBuffInfo"Cool Breeze"then
-			const w = af()
-			const x = w.PlayerActiveTimes
-			const y = workspace:GetServerTimeNow()
+			const x = af()
+			const y = x.PlayerActiveTimes
+			const z = workspace:GetServerTimeNow()
 
-if (w.Eggs.Snowflake or 0) > 0 and (not x.Snowflake or y - x.Snowflake> 3) then
+if (x.Eggs.Snowflake or 0) > 0 and (not y.Snowflake or z - y.Snowflake> 3) then
 				ae.Event.PlayerActivesCommand{ Name = "Snowflake" }
-x.Snowflake= y
+y.Snowflake= z
 			end
 		end
 
-if t and s.Value == "Idle" then
-			ae.Button("Hives", nil, g, t)
+if u and t.Value == "Idle" then
+			ae.Button("Hives", nil, g, u)
 
 e(function()
-				return s.Value == "Idle"
+				return t.Value == "Idle"
 			end, 2)
 
-if s.Value == "Idle" then
-				v.Error"Failed to press convert button"
+if t.Value == "Idle" then
+				w.Error"Failed to press convert button"
 end
 		end
 
@@ -56510,7 +56545,6 @@ local f
 const m = k.Pos
 
 if ai(m, k, ad, j) ~= c then
-			print("Skipping lob:", l, k.Field, "not in field:", c)
 			continue
 		end
 
