@@ -318,6 +318,8 @@ export type StateConfig = {
 	planters_cycles_cycle5_planter3: "None" | "Paper Planter" | "Ticket Planter" | "Sticker Planter" | "Festive Planter" | "Plastic Planter" | "Candy Planter" | "Red Clay Planter" | "Blue Clay Planter" | "Tacky Planter" | "Pesticide Planter" | "Petal Planter" | "Heat-Treated Planter" | "Hydroponic Planter" | "The Planter Of Plenty",
 	planters_cycles_cycle5_field3: string,
 	toys_enabled: boolean,
+	toys_interrupt: boolean,
+	toys_int_wl: { [string]: boolean? },
 	honeystorm: boolean,
 	wealth_clock: boolean,
 	sprout_summoner: boolean,

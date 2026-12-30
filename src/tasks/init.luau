@@ -8,6 +8,7 @@ const Manager = require("@s/core/manager")
 const EnabledTasks = Manager.EnabledTasks
 const Queue = Manager.Queue
 const Fallback = Manager.Fallback
+const GatherInterrupt = require("@s/features/gather_interrupt")
 
 const IsPlayerFrozen = require("@s/remotes").IsPlayerFrozen
 const Tasks = require("@s/core/tasks")
@@ -134,6 +135,7 @@ const function Start()
 
 					if
 						EnabledTasks[data.Name]
+						and GatherInterrupt.AllowedTask(data.Name)
 						and (data.Name == "menus" or not IsPlayerFrozen())
 						and not (data.SkipConditions and should_skip(data.SkipConditions))
 					then

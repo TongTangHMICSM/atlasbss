@@ -7,6 +7,19 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 	UI.NavBar("Toys", {
 		UI.Folder("Toys", {
 			UI.Switch("Auto Toys", "toys_enabled", false),
+			UI.Switch("Allow Gather Interrupt", "toys_interrupt", true, {
+				Tooltip = "Let the selected activities stop gathering when they are ready.",
+			}),
+			UI.Dropdown("Gather Interrupt Whitelist", "toys_int_wl", {
+				"Combat",
+				"Planters",
+				"Quests",
+				"Toys",
+			}, nil, {
+				Multiple = true,
+				Width = 250,
+			}),
+			UI.Label("Empty whitelist allows all categories."),
 			UI.Switch("Auto Honeystorm", "honeystorm", false),
 			UI.Switch("Auto Wealth Clock", "wealth_clock", false),
 			UI.Switch("Auto Sprout Summoner", "sprout_summoner", false),
