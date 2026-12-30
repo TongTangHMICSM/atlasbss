@@ -27,12 +27,14 @@ local rune_api: { runes: any, localRunes: any, events: any }?
 local rune_api_checked_at = -math.huge
 local rune_api_error = ""
 local rune_listener_ready = false
+local rune_entries_loaded = false
 local last_rune_list = -math.huge
 local last_rune_scan = -math.huge
 local last_rune_notice = -math.huge
 local last_rune_error = ""
 const rune_entries: { [any]: any } = {}
 const rune_retry: { [any]: number } = {}
+const rune_states: { [string]: string } = {}
 local worker_status = "Idle"
 
 const function optional_require(name: string): (any?, string?)
@@ -121,6 +123,7 @@ const function EnsureRuneListener(api: { runes: any, localRunes: any, events: an
 			end
 
 			table.clear(rune_entries)
+			rune_entries_loaded = true
 			for _, entry in list do
 				if type(entry) == "table" and entry.ID ~= nil then
 					rune_entries[entry.ID] = entry
@@ -151,6 +154,7 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 	const api = GetRuneAPI()
 	const out: { ReadyRune } = {}
 	if not api then
+		table.clear(rune_states)
 		return out
 	end
 	const now = os.clock()
@@ -160,6 +164,7 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 		end
 		last_rune_scan = now
 	end
+	table.clear(rune_states)
 	if not EnsureRuneListener(api) then
 		return out
 	end
@@ -182,22 +187,42 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 			continue
 		end
 		const entry = rune_entries[id]
-		if not entry or entry.Busy or entry.Closed or entry.Sunk then
-			continue
-		end
-		if (rune_retry[id] or 0) > now then
+		if not entry then
 			continue
 		end
 		const field_name = entry.Field
 		if type(field_name) ~= "string" or not Plan.Folders[field_name] then
 			continue
 		end
+
+		const text_ok_now, text, _, blocked = pcall(api.localRunes.GetButtonText, Player, model)
+		const combo_ok, combo = pcall(api.localRunes.FindCombo, Player, model)
+		if entry.Busy then
+			rune_states[field_name] = "Busy"
+		elseif text_ok_now and type(text) == "string" and text ~= "" then
+			local display = string.gsub(text, "^The Rune is ", "")
+			display = string.gsub(display, "%.%.%.", "")
+			display = string.upper(string.sub(display, 1, 1)) .. string.sub(display, 2)
+			if #display > 64 then
+				display = string.sub(display, 1, 64)
+			end
+			rune_states[field_name] = display
+		elseif combo_ok and not combo then
+			rune_states[field_name] = "No matching Hive Combo"
+		else
+			rune_states[field_name] = "Not ready"
+		end
+
+		if entry.Busy or entry.Closed or entry.Sunk then
+			continue
+		end
+		if (rune_retry[id] or 0) > now then
+			continue
+		end
 		if active_fields[field_name] then
 			continue
 		end
 
-		const text_ok_now, text, _, blocked = pcall(api.localRunes.GetButtonText, Player, model)
-		const combo_ok, combo = pcall(api.localRunes.FindCombo, Player, model)
 		if not text_ok_now or text ~= button_text or blocked or not combo_ok or not combo then
 			continue
 		end
@@ -295,6 +320,7 @@ const function GetStatus(): AnomaliesStatus
 	const happenings = workspace:FindFirstChild("Happenings")
 	const api = GetRuneAPI()
 	const ready_fields: { [string]: boolean } = {}
+	const rune_display: { [string]: string } = {}
 
 	if api then
 		const ready_ok, ready = pcall(GetReadyRunes, {}, true)
@@ -302,6 +328,9 @@ const function GetStatus(): AnomaliesStatus
 			for _, item in ready do
 				ready_fields[item.field] = true
 			end
+		end
+		for field_name, state in rune_states do
+			rune_display[field_name] = state
 		end
 	end
 
@@ -347,6 +376,7 @@ const function GetStatus(): AnomaliesStatus
 		end
 
 		const rune_ready = ready_fields[field_name] == true
+		const rune_text = rune_display[field_name]
 		table.insert(rows, {
 			field = field_name,
 			kind = kind,
@@ -354,7 +384,7 @@ const function GetStatus(): AnomaliesStatus
 			active = is_active,
 			summary = summary,
 			detail = detail,
-			rune = if rune_ready then "Ready" elseif api then "Not ready" else "Unavailable",
+			rune = if rune_ready then "Ready" elseif not api then "Unavailable" elseif rune_text then rune_text elseif not rune_entries_loaded then "Waiting for rune list" else "No rune",
 			rune_ready = rune_ready,
 		})
 	end
