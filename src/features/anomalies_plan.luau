@@ -175,7 +175,7 @@ const function point(
 		if not best then
 			for _, node in nodes do
 				const rise = node.position.Y - me.Y
-				if node.solid and not node.locked and rise >= -5 and rise <= 26 then
+				if node.solid and rise >= -5 and rise <= 26 then
 					consider(
 						node.position,
 						rise * 5 - gap(me, node.position),
