@@ -20,6 +20,7 @@ const CancelTask1 = Manager.CancelTask1
 const CancelTask2 = Manager.CancelTask2
 
 const Showers = Items.Shower
+const Meteors = Items.Meteor
 const Lobs = Items.Lob
 const Bubbles = Items.Bubble
 const CogSaws = Items.CogSaw
@@ -349,18 +350,24 @@ const function on_event(name: string, t: unknown): ...unknown
 			break
 		end
 	elseif name == "MythicMeteor" then
-		--todo meteors
-		--[[ local meteor = {
-			Position = instance.Pos,
-			Size = Vector2.new(instance.Radius, 0),
-		}
+		const data = t :: Types.MeteorEventData
+		if StateConfig.showers and typeof(data.Pos) == "Vector3" then
+			const now = clock()
+			const delay = if type(data.Delay) == "number" then data.Delay else 2.5
+			const duration = if type(data.Dur) == "number" then data.Dur else 0.8
+			const impact = now + delay + duration
 
-		items.meteor[meteor] = true
-		task.delay(instance.FallDuration, function()
-			if items then
-				items.meteor[meteor] = nil
-			end
-		end) ]]
+			Meteors[data.Pos] = {
+				Start = now,
+				Impact = impact,
+				End = impact + 0.35,
+				Radius = if type(data.Radius) == "number" then data.Radius else 4,
+				Rank = data.Rank,
+			}
+
+			EnabledTasks.showers = true
+			CancelTask2("showers")
+		end
 	elseif name == "Triangulate" then
 		--todo farm triangulate
 		if is_hidden("Triangulate") then

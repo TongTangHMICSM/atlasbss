@@ -1067,6 +1067,7 @@ return function(d)
 	d.Avoid = {}
 
 d.Shower = {}
+	d.Meteor = {}
 	d.Lob = {}
 	d.Bubble = {}
 	d.CogSaw = {}
@@ -47479,27 +47480,28 @@ const f = ac.CancelTask1
 const g = ac.CancelTask2
 
 const h = c.Shower
-const i = c.Lob
-const j = c.Bubble
-const k = c.CogSaw
-const l = c.Flame
+const i = c.Meteor
+const j = c.Lob
+const k = c.Bubble
+const l = c.CogSaw
+const m = c.Flame
 
-const m = c.CrabCoconut
-const n = c.ComboCoconut
-const o = c.Coconut
+const n = c.CrabCoconut
+const o = c.ComboCoconut
+const p = c.Coconut
 
-const p = c.Precise
-const q = c.PreciseGroup
+const q = c.Precise
+const r = c.PreciseGroup
 
-const r = c.Field
-const s = workspace.ServerTime
-const t = os.clock
+const s = c.Field
+const t = workspace.ServerTime
+const u = os.clock
 
-const u = a.d()
+const v = a.d()
 .Events
-const v = getconnections(u.LocalFX.OnClientEvent)[1].Function
-local w
-const x = {
+const w = getconnections(v.LocalFX.OnClientEvent)[1].Function
+local x
+const y = {
 	AquaWave = true,
 	BeamShot = true,
 	BubbleBloatCollect = true,
@@ -47539,129 +47541,129 @@ const x = {
 	WaterRipple = true,
 }
 
-const function y(z)
-return ad.hide_particles and not ad.hide_particles_bl[z]
+const function z(A)
+return ad.hide_particles and not ad.hide_particles_bl[A]
 end
 
-const function z(A, B)
-if A == "FallingStar" or A == "BeesmasLightsFallingStar" then
-		const C = B
+const function A(B, C)
+if B == "FallingStar" or B == "BeesmasLightsFallingStar" then
+		const D = C
 
-if C.Target == ae and ad.showers then
-			const D = t()
-			h[C.Pos] = {
-				Start = D,
-				End = D + 2,
+if D.Target == ae and ad.showers then
+			const E = u()
+			h[D.Pos] = {
+				Start = E,
+				End = E + 2,
 			}
 
 e.showers = true
 			g"showers"
 end
 
-if y"Showers"then
+if z"Showers"then
 			return
 		end
-	elseif A == "PluckedPetal" then
-		const C = B
+	elseif B == "PluckedPetal" then
+		const D = C
 
-if (ad.petals or ad.quest_petals) and ai[C.ZoneName] then
-			local D = r[C.ZoneName]
-D.Petal[C.GoalPos] = {
-				End = t() + C.Duration,
-				Color = C.Color,
+if (ad.petals or ad.quest_petals) and ai[D.ZoneName] then
+			local E = s[D.ZoneName]
+E.Petal[D.GoalPos] = {
+				End = u() + D.Duration,
+				Color = D.Color,
 			}
 
 e.petals = true
 			g"petals"
 end
 
-if y"Petals"then
+if z"Petals"then
 			return
 		end
-	elseif A == "Lob" then
-		const C = B
+	elseif B == "Lob" then
+		const D = C
 
-if C.Caught then
-			i[C.Caught] = nil
-		elseif ad.lobs and not C.Bounce and C.ID and C.Start and C.Goal and C.Icon then
-			const D = workspace:GetServerTimeNow()
-			const E = C.StartTime or D
+if D.Caught then
+			j[D.Caught] = nil
+		elseif ad.lobs and not D.Bounce and D.ID and D.Start and D.Goal and D.Icon then
+			const E = workspace:GetServerTimeNow()
+			const F = D.StartTime or E
 
-i[C.ID] = {
-				End = t() + (E + (C.FlightTime or 2) - D),
-				Icon = C.Icon,
-				Pos = C.Goal,
+j[D.ID] = {
+				End = u() + (F + (D.FlightTime or 2) - E),
+				Icon = D.Icon,
+				Pos = D.Goal,
 			}
 
 e.lobs = true
 			g"lobs"
 end
 
-if y"Lobs"then
+if z"Lobs"then
 			return
 		end
-	elseif A == "Bubble" then
-		const C = B
-const D = C.Action or "Spawn"
+	elseif B == "Bubble" then
+		const D = C
+const E = D.Action or "Spawn"
 
-if D == "Pop" then
-			j[C.ID] = nil
-		elseif D == "TurnGold" then
-			const E = j[C.ID]
-			if E then
-				E.Gold = true
+if E == "Pop" then
+			k[D.ID] = nil
+		elseif E == "TurnGold" then
+			const F = k[D.ID]
+			if F then
+				F.Gold = true
 			end
 		elseif
-			D == "Spawn"
+			E == "Spawn"
 			and (ad.bubbles or ad.pop_star or ad.face_bubbles or ad.face_gbubbles)
 		then
-			j[C.ID] = {
-				Position = C.Pos,
-				Gold = C.Gold,
-				End = t() + (C.Dur or 4),
+			k[D.ID] = {
+				Position = D.Pos,
+				Gold = D.Gold,
+				End = u() + (D.Dur or 4),
 			}
 
 e.bubbles = true
 			g"bubbles"
 end
 
-if y"Bubbles"then
+if z"Bubbles"then
 			return
 		end
-	elseif A == "CogSawProjectile" then
-		const C = B
+	elseif B == "CogSawProjectile" then
+		const D = C
 
-const D = {
-			Start = C.Pos1,
-			EndPos = C.Pos2,
-			End = t() + (C.EndTime - s.Value),
+const E = {
+			Start = D.Pos1,
+			EndPos = D.Pos2,
+			End = u() + (D.EndTime - t.Value),
 		}
 
-k[D] = true
-		const E = af.Task1
+l[E] = true
+		const F = af.Task1
 
-if af.Status == "farm" and E and E.Name == "rbc" then
+if af.Status == "farm" and F and F.Name == "rbc" then
 			ag.Cancelled2 = true
 		end
-	elseif A == "FallingCoconut" then
-		const C = B
-const D = C.Radius
+	elseif B == "FallingCoconut" then
+		const D = C
+const E = D.Radius
 
-if C.Target == ae or C.Combo then
-			if D == 20 then
-				m[C.Pos] = {
-					Start = t(),
-					End = t() + C.FallDuration,
+if D.Target == ae or D.Combo then
+			if E == 20 then
+				n[D.Pos] = {
+					Start = u(),
+					End = u() + D.FallDuration,
 				}
 
 if af.Status == "farm" then
 					ag.Cancelled2 = true
 				end
-			elseif D == 13 and C.Friendly then
-				if C.Points and ad.combo then
-					n[C.Pos] = {
-						End = t() + C.Dur,
-						Points = C.Points,
+			elseif E == 13 and D.Friendly then
+				if D.Points and ad.combo then
+					o[D.Pos] = {
+						End = u() + D.Dur,
+						Points = D.Points,
 					}
 
 e.combo = true
@@ -47672,9 +47674,9 @@ else
 						g"combo"
 end
 				elseif ad.coconuts or ad.convert_coconut_stand then
-					o[C.Pos] = {
-						Start = t(),
-						End = t() + C.Dur,
+					p[D.Pos] = {
+						Start = u(),
+						End = u() + D.Dur,
 					}
 
 e.coconuts = true
@@ -47683,22 +47685,22 @@ end
 			end
 		end
 
-if D ~= 20 and y(C.Combo and "Combo Coconuts" or "Coconuts") then
+if E ~= 20 and z(D.Combo and "Combo Coconuts" or "Coconuts") then
 			return
 		end
-	elseif A == "PrecisionPopUp" then
-		const C = B
+	elseif B == "PrecisionPopUp" then
+		const D = C
 
-if C.Player ~= ae or y"Precise Targets"then
+if D.Player ~= ae or z"Precise Targets"then
 			return
 		end
-	elseif A == "LocalTargetPracticeBeam" then
-		const C = B
-const D = C.Action
+	elseif B == "LocalTargetPracticeBeam" then
+		const D = C
+const E = D.Action
 
-if D == "Make" then
+if E == "Make" then
 			if
-				C.Player == ae
+				D.Player == ae
 				and (
 					ad.precise
 					or ad.precise_mark
@@ -47706,18 +47708,18 @@ if D == "Make" then
 					or ad.xflame
 				)
 			then
-				local E = C.Pos
-				local F = aj(E)
+				local F = D.Pos
+				local G = aj(F)
 
-if F then
-					local G = C.ID
-					q[G] = C.FEID
+if G then
+					local H = D.ID
+					r[H] = D.FEID
 
-p[G] = {
-						Field = F,
-						Position = E,
-						End = t() + 2.5,
-						Mark = C.Mark,
+q[H] = {
+						Field = G,
+						Position = F,
+						End = u() + 2.5,
+						Mark = D.Mark,
 					}
 
 e.precise = true
@@ -47727,36 +47729,36 @@ e.precise = true
 end
 			end
 
-if C.Player ~= ae or y"Precise Targets"then
+if D.Player ~= ae or z"Precise Targets"then
 				return
 			end
-		elseif D == "Touch" then
-			const E = p[C.ID]
-			if E then
-				E.Touched = true
+		elseif E == "Touch" then
+			const F = q[D.ID]
+			if F then
+				F.Touched = true
 			end
 
-if y"Precise Targets"then
+if z"Precise Targets"then
 				return
 			end
-		elseif D == "TurnPurple" and y"Precise Targets"then
+		elseif E == "TurnPurple" and z"Precise Targets"then
 			return
 		end
-	elseif A == "LocalFlames" then
-		const C = B
+	elseif B == "LocalFlames" then
+		const D = C
 
-if C.PID == ae.UserId and (ad.flames or ad.scorching or ad.face_fires) then
-			const D = C.P
-			const E = l[D]
-			const F = t() + math.min(C.T, 12)
+if D.PID == ae.UserId and (ad.flames or ad.scorching or ad.face_fires) then
+			const E = D.P
+			const F = m[E]
+			const G = u() + math.min(D.T, 12)
 
-if not E then
-				l[D] = {
+if not F then
+				m[E] = {
 					Active = true,
-					Position = D,
+					Position = E,
 
-Dark = C.D,
-					End = F,
+Dark = D.D,
+					End = G,
 				}
 
 e.flames = true
@@ -47765,32 +47767,32 @@ e.flames = true
 end
 				g"flames"
 else
-				E.Active = true
-				E.Dark = C.D
-				E.End = F
+				F.Active = true
+				F.Dark = D.D
+				F.End = G
 			end
 		end
 
-if y"Flames"then
+if z"Flames"then
 			return
 		end
-	elseif A == "PuffshroomSporeThrow" and ad.puffs_enabled then
-		const C = B
-const D, E = C.Start, C.End
+	elseif B == "PuffshroomSporeThrow" and ad.puffs_enabled then
+		const D = C
+const E, F = D.Start, D.End
 
-for F, G in c.Puffshroom do
-			if G.Pos.X ~= D.X or G.Pos.Z ~= D.Z then
+for G, H in c.Puffshroom do
+			if H.Pos.X ~= E.X or H.Pos.Z ~= E.Z then
 				continue
 			end
 
-const H = aj(E)
-			if H and d.IsAllowed(G) and d.IsFieldAllowed(H) then
+const I = aj(F)
+			if I and d.IsAllowed(H) and d.IsFieldAllowed(I) then
 
-const I = math.pow((E - D).Magnitude, 0.7) / 6 + 0.2
+const J = math.pow((F - E).Magnitude, 0.7) / 6 + 0.2
 
-c.PuffshroomSpore[E] = {
-					End = t() + I,
-					Field = H,
+c.PuffshroomSpore[F] = {
+					End = u() + J,
+					Field = I,
 				}
 
 e.puffshrooms = true
@@ -47799,27 +47801,44 @@ end
 
 break
 		end
-	elseif A == "MythicMeteor" then
+	elseif B == "MythicMeteor" then
+		const D = C
+if ad.showers and typeof(D.Pos) == "Vector3" then
+			const E = u()
+			const F = if type(D.Delay) == "number" then D.Delay else 2.5
+			const G = if type(D.Dur) == "number" then D.Dur else 0.8
+			const H = E + F + G
 
-elseif A == "Triangulate" then
+i[D.Pos] = {
+				Start = E,
+				Impact = H,
+				End = H + 0.35,
+				Radius = if type(D.Radius) == "number" then D.Radius else 4,
+				Rank = D.Rank,
+			}
 
-if y"Triangulate"then
+e.showers = true
+			g"showers"
+end
+	elseif B == "Triangulate" then
+
+if z"Triangulate"then
 			return
 		end
-	elseif A == "StarSaw" then
-		if y"Star Saw"then
+	elseif B == "StarSaw" then
+		if z"Star Saw"then
 			return
 		end
-	elseif x[A] and ad.hide_particles then
+	elseif y[B] and ad.hide_particles then
 		return
 	end
 
-return w(A, B)
+return x(B, C)
 end
 
-if v then
-	w = hookfunction(v, newcclosure(z))
-	b[v] = true
+if w then
+	x = hookfunction(w, newcclosure(A))
+	b[w] = true
 end
 return true
 end a.bT=function()local ab=a.cache.bT if not ab then ab={c=aa()}a.cache.bT=ab end return ab.c end end do local function aa()a.b()
@@ -47972,6 +47991,7 @@ const af = ae.LocalPlayer
 
 const ag = {
 	ab.Shower,
+	ab.Meteor,
 	ab.Bubble,
 	ab.CrabCoconut,
 	ab.ComboCoconut,
@@ -54895,18 +54915,54 @@ const ab = a.g()
 const ac = a.f()
 
 const ad = a.x().Items.Shower
-const ae = a.cU()
+const ae = a.x().Items.Meteor
+const af = a.cU()
+const ag = a.cL()
+const ah = a.j()
 
-ab.Add("showers", function(af, ag)
-	if not next(ad) then
+ab.Add("showers", function(ai, aj)
+	if not next(ad) and not next(ae) then
 		ab.EnabledTasks.showers = nil
 		return true
 	end
 
-const ah = ac.FieldName
-	if not ah then return false end
+local ak = ac.FieldName
+	if not ak then return false end
 
-return ae(af, ad, ah, 1.75, 25, true, ag)
+const al = os.clock()
+	const b = ac.Root
+	const c = math.max(1, ac.Humanoid.WalkSpeed)
+	local d, e
+
+for f, g in ae do
+		const h = g and g.Impact
+		if not h or h <= al + 0.1 then
+			continue
+		end
+
+const i, j = f.X - b.Position.X, f.Z - b.Position.Z
+		const k = math.sqrt(i * i + j * j) / c
+		if al + k > h - 0.15 then
+			continue
+		end
+
+if not e or h < e.Impact then
+			d, e = f, g
+		end
+	end
+
+if d and e then
+		const f = ah.Find(d)
+		if f then
+			if f ~= ak then
+				ah.Set(f, true)
+			end
+			const g = math.clamp(tonumber(e.Radius) or 4, 1.5, 12)
+			return ag(ai, ae, d, math.max(4, (g - 0.75) ^ 2), true)
+		end
+	end
+
+return af(ai, ad, ak, 1.75, 25, true, aj)
 end, true, { "NoFarm", "NoWait" })
 return nil
 end a.cV=function()local ab=a.cache.cV if not ab then ab={c=aa()}a.cache.cV=ab end return ab.c end end do local function aa()a.b()

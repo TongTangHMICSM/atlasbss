@@ -12,6 +12,23 @@ export type ShowerData = {
 	Field: string?,
 }
 
+export type MeteorEventData = {
+	read Pos: Vector3,
+	read Dur: number?,
+	read Radius: number?,
+	read Delay: number?,
+	read Rank: number?,
+}
+
+export type MeteorData = {
+	read Start: number,
+	read Impact: number,
+	read End: number,
+	read Radius: number?,
+	read Rank: number?,
+	Field: string?,
+}
+
 export type PetalEventData = {
 	read ZoneName: string,
 	read GoalPos: Vector3,
@@ -134,6 +151,7 @@ export type FuzzbombData = {
 export type ParticlesState = {
 	Avoid: Types.AvoidMap,
 	Shower: { [Vector3]: ShowerData? },
+	Meteor: { [Vector3]: MeteorData? },
 	Lob: { [number]: Types.LobData? },
 	Bubble: { [number]: BubbleData? },
 	CogSaw: { [CogSawData]: boolean? },
@@ -156,6 +174,7 @@ return function(items: Types.ItemsState)
 
 	--FX
 	items.Shower = {}
+	items.Meteor = {}
 	items.Lob = {}
 	items.Bubble = {}
 	items.CogSaw = {}
