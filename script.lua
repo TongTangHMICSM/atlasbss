@@ -51139,69 +51139,110 @@ const ad = ac.State
 const ae = a.f()
 const af = a.d()
 const ag = a.j()
+const ah = a.x().Items
 
-const ah = "Baby Love"
-const ai = 30
+const ai = "Baby Love"
+const aj = 30
 
-const function aj()
-const ak = ad.field
-	const b = ag.ListWhite()
-	for c, d in b do
-		if d == ak and ag.FieldNames[d] then
-			return d
+const function ak()
+const b = ad.field
+	const c = ag.ListWhite()
+	for d, e in c do
+		if e == b and ag.FieldNames[e] then
+			return e
 		end
 	end
-	for c, d in b do
-		if ag.FieldNames[d] then
-			return d
+	for d, e in c do
+		if ag.FieldNames[e] then
+			return e
 		end
 	end
 	return nil
 end
 
-const function ak()
-const b = af.GetBuffInfo(ah)
-	if type(b) ~= "number" then
+const function b()
+const c = af.GetBuffInfo(ai)
+	if type(c) ~= "number" then
 		return nil
 	end
-	const c = ai - (workspace:GetServerTimeNow() - b)
-	return if c > 0 then c else nil
+	const d = aj - (workspace:GetServerTimeNow() - c)
+	return if d > 0 then d else nil
 end
 
-ab.Add("babylove", function(b)
-	const c = ak()
-	const d = ae.Console
-	if c then
+const function c(d)
+if type(d) ~= "table" then
+		return false
+	end
+	for e in d do
+		if typeof(e) == "Instance" and e.Parent then
+			return true
+		end
+	end
+	return false
+end
+
+const function d()
+const e = ah.Vicious
+	if ad.vicious and e and e.Instance and e.Instance.Parent then
+		return true
+	end
+	if ad.mondo and ah.Mondo and ah.Mondo.Parent then
+		return true
+	end
+	if ad.windy and c(ah.WindyMob) then
+		return true
+	end
+	if ad.snowbear and c(ah.Snowbear) then
+		return true
+	end
+	if ad.commando and c(ah.Commando) then
+		return true
+	end
+	if ad.crab and ah.CocoCrab and ah.CocoCrab.Parent then
+		return true
+	end
+	if ad.king_beetle and ah.KingBeetle and ah.KingBeetle.Parent then
+		return true
+	end
+	if ad.tunnel_bear and ah.TunnelBear and ah.TunnelBear.Parent then
+		return true
+	end
+	return false
+end
+
+ab.Add("babylove", function(e)
+	const f = b()
+	const g = ae.Console
+	if f then
 		if ad.baby_love_farm then
-			const e = aj()
-			if e then
-				if ae.FieldName ~= e then
-					ag.Set(e, true, true)
+			const h = ak()
+			if h then
+				if ae.FieldName ~= h then
+					ag.Set(h, true, true)
 				end
-				if d then
-					d.Status(true, string.format("Baby Love: farming %s (%.0fs)", e, c))
+				if g then
+					g.Status(true, string.format("Baby Love: farming %s (%.0fs)", h, f))
 				end
-				b.SkipConvert = true
+				e.SkipConvert = true
 				return "farm"
 			end
 		end
-		if d then
-			d.Status(true, string.format("Baby Love active: %.0fs", c))
+		if g then
+			g.Status(true, string.format("Baby Love active: %.0fs", f))
 		end
 		return true
 	end
 
-if ad.baby_love then
-		if d then
-			d.Status(true, "Waiting for Baby Love")
+if ad.baby_love and d() then
+		if g then
+			g.Status(true, "Waiting for Baby Love")
 		end
-		b.WaitingBabyLove = true
-		return true
+		return false
 	end
 	return true
 end)
 
-const function b()
+const function e()
 	ab.Cancel(
 		"babylove",
 		ad.baby_love or ad.baby_love_farm,
@@ -51211,9 +51252,9 @@ const function b()
 	)
 end
 
-b()
-ac.OnChange("baby_love", b)
-ac.OnChange("baby_love_farm", b)
+e()
+ac.OnChange("baby_love", e)
+ac.OnChange("baby_love_farm", e)
 return nil
 end a.cn=function()local ab=a.cache.cn if not ab then ab={c=aa()}a.cache.cn=ab end return ab.c end end do local function aa()
 
@@ -57214,21 +57255,15 @@ const ac = a.h().State
 const ad = a.j()
 const ae = a.f()
 
-ab.Add("set_field", function(af)
-	if af.WaitingBabyLove then
-		const ag = ae.Console
-ag.Status(true, "Waiting for Baby Love")
-		return false
+ab.Add("set_field", function()
+	const af = ac.field
+
+if af ~= ae.FieldName then
+		ad.Set(af, true, true)
 	end
 
-const ag = ac.field
-
-if ag ~= ae.FieldName then
-		ad.Set(ag, true, true)
-	end
-
-const ah = ae.Console
-ah.Status(true, `Farming {ag}`)
+const ag = ae.Console
+ag.Status(true, `Farming {af}`)
 	return "farm"
 end)
 
