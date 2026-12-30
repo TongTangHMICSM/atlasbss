@@ -61,7 +61,8 @@ Manager.Add("babylove", function(context)
 		if console then
 			console.Status(true, "Waiting for Baby Love")
 		end
-		return false
+		context.WaitingBabyLove = true
+		return true
 	end
 	return true
 end)

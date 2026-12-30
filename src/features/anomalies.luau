@@ -5,6 +5,7 @@ const Services = require("@s/services")
 const Remotes = require("@s/remotes")
 const Listeners = require("@s/core/listeners")
 const GatherInterrupt = require("@s/features/gather_interrupt")
+const Field = require("@s/movement/field")
 
 const Movement = require("@s/movement")
 const Pathfinding = require("@s/movement/pathfinding")
@@ -549,6 +550,29 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			break
 		end
 
+		if kind == "BambooMinigame" then
+			local growing = #nodes == 0
+			if not growing then
+				for _, node in nodes do
+					if not node.locked and not node.solid then
+						growing = true
+						break
+					end
+				end
+			end
+			if growing then
+				Field.Farm(field_name)
+				context.SkipConvert = true
+				context.SkipSprinklers = true
+				context.SkipMats = true
+				if console then
+					console.Status(true, `Anomaly: growing bamboo by farming {field_name}`)
+				end
+				worker_status = `Growing bamboo: farming {field_name}`
+				return "farm"
+			end
+		end
+
 		const parts = {
 			tostring(folder:GetAttribute("Level")),
 			tostring(folder:GetAttribute("RosebudLevel")),
@@ -838,12 +862,12 @@ const function TryActivate(
 	return nil
 end
 
-const function RunAnomalies(context: Types.Context): boolean
+const function RunAnomalies(context: Types.Context): boolean | string
 	worker_status = "Idle"
 	const active_fields, field_name, kind, folder, zone = FindActive()
 	if field_name and kind and folder and zone then
-		Run(context, field_name, kind, folder, zone)
-		return true
+		const result = Run(context, field_name, kind, folder, zone)
+		return if result == "farm" then "farm" else true
 	end
 
 	const actor = State.Character
