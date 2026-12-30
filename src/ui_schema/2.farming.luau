@@ -36,6 +36,9 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				Indent = true,
 				ShowIf = { Id = "anomalies_enabled" },
 			}),
+			UI.Switch("Farm Fireflies", "fireflies", false, {
+				Tooltip = "At night, farms firefly fields and chases sparkling flowers for Moon Charms.",
+			}),
 		}, { Enabled = true }),
 
 		UI.Folder("Face Settings", {

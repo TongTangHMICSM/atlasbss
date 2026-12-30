@@ -8,6 +8,7 @@ const WaitWhile = require("@s/services").WaitWhile
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
 const FarmParticle = require("@s/movement").FarmParticle
+const Fireflies = require("@s/features/fireflies")
 
 const StateConfig = require("@s/core/config").State
 const ATTEMPTS = 100
@@ -23,6 +24,14 @@ Manager.Add("flower", function(context)
 
 	const start_pos = State.Root.Position
 	const x, z = field_size.X, field_size.Z
+
+	if Fireflies.Active() then
+		const sparkle = Fireflies.NearestSparkle(field, start_pos)
+		if sparkle then
+			Fireflies.MarkSparkle(sparkle)
+			return FarmParticle(sparkle.Position, 3)
+		end
+	end
 
 	if context.Avoid then
 		const mesh = GetMesh(field_pos, field_size, context.Avoid)

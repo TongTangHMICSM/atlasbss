@@ -51,7 +51,7 @@ const function removing(instance: Instance)
 end
 
 return function()
-	if not StateConfig.leaves then
+	if not StateConfig.leaves and not StateConfig.fireflies then
 		table.clear(Leaves)
 		table.clear(Sparkles)
 		Manager.EnabledTasks.leaves = nil
@@ -61,7 +61,7 @@ return function()
 		table.clear(AntFire)
 	end
 
-	const enabled = StateConfig.leaves or StateConfig.ant or StateConfig.quest_ants
+	const enabled = StateConfig.leaves or StateConfig.ant or StateConfig.quest_ants or StateConfig.fireflies
 
 	if enabled and not Listeners.Get("flowers1") then
 		const flowers = workspace:FindFirstChild("Flowers")

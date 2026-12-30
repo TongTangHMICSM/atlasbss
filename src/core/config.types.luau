@@ -6,6 +6,7 @@ export type StateConfig = {
 	anomalies_enabled: boolean,
 	anomalies_activate: boolean,
 	anomalies_tenacious: boolean,
+	fireflies: boolean,
 	face_balloons: boolean,
 	face_gballoons: boolean,
 	face_bubbles: boolean,
