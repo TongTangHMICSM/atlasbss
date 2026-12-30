@@ -51828,28 +51828,29 @@ if p and ag.Get"anomalies_runes"then
 		return true
 	end
 
-const C = B.events.RuneOwnEvent
-	if not C or not C.OnClientEvent then
+const C = e:FindFirstChild"Events"
+const D = if C then C:FindFirstChild"RuneOwnEvent"else nil
+	if not D or not D.OnClientEvent then
 		return false
 	end
 
-const D, E = pcall(function()
-		return C.OnClientEvent:Connect(function(D, E)
-			if D ~= "List" or type(E) ~= "table" then
+const E, F = pcall(function()
+		return D.OnClientEvent:Connect(function(E, F)
+			if E ~= "List" or type(F) ~= "table" then
 				return
 			end
 
 table.clear(u)
-			for F, G in E do
-				if type(G) == "table" and G.ID ~= nil then
-					u[G.ID] = G
+			for G, H in F do
+				if type(H) == "table" and H.ID ~= nil then
+					u[H.ID] = H
 				end
 			end
 		end)
 	end)
 
-if D and E then
-		ag.Add("anomalies_runes", E)
+if E and F then
+		ag.Add("anomalies_runes", F)
 		p = true
 		q = -math.huge
 		return true

@@ -106,7 +106,10 @@ const function EnsureRuneListener(api: { runes: any, localRunes: any, events: an
 		return true
 	end
 
-	const remote = api.events.RuneOwnEvent
+	-- Events is a ModuleScript whose event objects are children. The module table itself
+	-- exposes ClientCall/ClientListen but not the RemoteEvents as fields.
+	const events_module = ReplicatedStorage:FindFirstChild("Events")
+	const remote = if events_module then events_module:FindFirstChild("RuneOwnEvent") else nil
 	if not remote or not remote.OnClientEvent then
 		return false
 	end
