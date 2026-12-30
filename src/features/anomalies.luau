@@ -6,6 +6,7 @@ const Remotes = require("@s/remotes")
 const Listeners = require("@s/core/listeners")
 const GatherInterrupt = require("@s/features/gather_interrupt")
 const Field = require("@s/movement/field")
+const Bamboo = require("@s/features/bamboo")
 
 const Movement = require("@s/movement")
 const Pathfinding = require("@s/movement/pathfinding")
@@ -36,6 +37,7 @@ local last_rune_error = ""
 const rune_entries: { [any]: any } = {}
 const rune_retry: { [any]: number } = {}
 const rune_states: { [string]: string } = {}
+const ignored_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local worker_status = "Idle"
 
 const function optional_require(name: string): (any?, string?)
@@ -286,7 +288,7 @@ const function FindActive(): ({ [string]: boolean }, string?, string?, Instance?
 		const field_name = Plan.Fields[kind]
 		if folder and field_name then
 			active_fields[field_name] = true
-			if not found_folder then
+			if not found_folder and not ignored_folders[folder] then
 				const zone = zones:FindFirstChild(field_name)
 				if zone and zone:IsA("BasePart") then
 					found_field, found_kind, found_folder, found_zone = field_name, kind, folder, zone
@@ -397,7 +399,9 @@ const function GetStatus(): AnomaliesStatus
 		const names = {}
 		for _, row in rows do
 			if row.active then
-				table.insert(names, row.kind)
+				const folder = happenings:FindFirstChild(row.kind)
+				const skipped = folder ~= nil and ignored_folders[folder] == true
+				table.insert(names, if skipped then `{row.kind} (no reward token)` else row.kind)
 			end
 		end
 		diagnostic = `Detector: active {table.concat(names, ", ")}`
@@ -521,6 +525,14 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	const console = State.Console
 	const label = Plan.Names[kind] or kind
 
+	if kind == "BambooMinigame" and Bamboo.TokenLimitReached() then
+		ignored_folders[folder] = true
+		if console then
+			console.Warn("Bamboo anomaly has no reward token left; stopping")
+		end
+		return
+	end
+
 	if not Plan.contains(zone_info, root.Position, 2) then
 		worker_status = `Travelling to {field_name}`
 		if console then
@@ -548,6 +560,18 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		const nodes, good = snapshot(kind, folder)
 		if not nodes then
 			break
+		end
+
+		if kind == "BambooMinigame" and Bamboo.TokenLimitReached() then
+			ignored_folders[folder] = true
+			if console then
+				console.Warn("Bamboo anomaly has no reward token left; stopping")
+			end
+			if State.Character == actor and humanoid.Parent then
+				humanoid:Move(Vector3.zero, false)
+			end
+			worker_status = "Idle"
+			return
 		end
 
 		if kind == "BambooMinigame" then
