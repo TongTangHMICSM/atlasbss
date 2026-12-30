@@ -75,9 +75,22 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	const ready = {}
 	local cooldown = 300
 	const configs = if wealth_only then wealth_config else toy_configs
+	local vial_override = false
+
+	if not wealth_only and StateConfig.vials_donate and StateConfig.toys_enabled then
+		const vials = if data and data.Eggs then data.Eggs.CloudVial or 0 else 0
+		if vials >= math.max(1, StateConfig.vials_min or 1) then
+			WindShrine.Request("CloudVial", vials)
+			vial_override = true
+		else
+			WindShrine.Request(nil, nil)
+		end
+	elseif not wealth_only then
+		WindShrine.Request(nil, nil)
+	end
 
 	for name, config_key in configs do
-		if not Config.Values[config_key] then
+		if not Config.Values[config_key] and not (vial_override and name == "Wind Shrine") then
 			continue
 		end
 
@@ -247,6 +260,8 @@ end
 
 Config.OnChange("printer_eggs", recheck)
 Config.OnChange("windshrine_amount", recheck)
+Config.OnChange("vials_donate", recheck)
+Config.OnChange("vials_min", recheck)
 
 Config.OnChange("windshrine_item", function(value, _, loaded)
 	const notify = State.Notify

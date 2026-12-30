@@ -29,14 +29,7 @@ type BossDef = {
 }
 
 const BOSSES: { BossDef } = {
-	{ key = "coconut", config = "crab", label = "Coconut Crab", match = "Coconut Crab", spawner = "CoconutCrab", field = "Coconut Field", whitelist = true },
-	{ key = "tunnel", config = "tunnel_bear", label = "Tunnel Bear", match = "Tunnel Bear", spawner = "TunnelBear", whitelist = true },
-	{ key = "king", config = "king_beetle", label = "King Beetle", match = "King Beetle", spawner = "King Beetle Cave", whitelist = true },
 	{ key = "commando", config = "commando", label = "Commando Chick", match = "Commando Chick", spawner = "Commando Chick", whitelist = true },
-	{ key = "mondo", config = "mondo", label = "Mondo Chick", match = "Mondo Chick", field = "Mountain Top Field", hourly = true, whitelist = true },
-	{ key = "vicious", config = "vicious", label = "Vicious Bee", match = "Vicious", thorn = true },
-	{ key = "windy", config = "windy", label = "Windy Bee", match = "Windy" },
-	{ key = "snail", config = "snail", label = "Stump Snail", match = "Stump Snail", spawner = "StumpSnail", field = "Stump Field", whitelist = true },
 }
 
 const next_try: { [string]: number } = {}

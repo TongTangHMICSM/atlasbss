@@ -105,22 +105,6 @@ const function IsGateOpen(gate_name: string, data: Types.ClientStatCache): boole
 	return false
 end
 
-const function IsMobReady(mob: string): boolean
-	const cooldown = SecureCall(
-		ClientMonsterTools.GetSpawnerCooldown,
-		ReplicatedStorage.ClientScripts.Listeners.MonsterListener,
-		mob
-	)
-
-	if not cooldown then
-		return false
-	end
-
-	const last = Cache().MonsterTimes[mob]
-	const now = workspace:GetServerTimeNow()
-	return type(last) ~= "number" or now - last > cooldown
-end
-
 const function GetSpawnerCooldown(spawner: string): number?
 	const ok, cooldown = pcall(
 		SecureCall,
@@ -129,6 +113,23 @@ const function GetSpawnerCooldown(spawner: string): number?
 		spawner
 	)
 	return if ok and type(cooldown) == "number" then cooldown else nil
+end
+
+const function MobTimeLeft(mob: string): number?
+	const cooldown = GetSpawnerCooldown(mob)
+	if not cooldown then
+		return nil
+	end
+
+	const last = Cache().MonsterTimes[mob]
+	if type(last) ~= "number" then
+		return 0
+	end
+	return math.max(cooldown - (workspace:GetServerTimeNow() - last), 0)
+end
+
+const function IsMobReady(mob: string): boolean
+	return MobTimeLeft(mob) == 0
 end
 
 const function QuestProgress(
@@ -185,6 +186,7 @@ return {
 	IsPlayerFrozen = IsPlayerFrozen,
 	IsGateOpen = IsGateOpen,
 	IsMobReady = IsMobReady,
+	MobTimeLeft = MobTimeLeft,
 	GetSpawnerCooldown = GetSpawnerCooldown,
 
 	--for rbc mobs

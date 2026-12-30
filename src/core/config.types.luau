@@ -99,6 +99,7 @@ export type StateConfig = {
 	stingers_wl: { [string]: boolean? },
 	starsaw: boolean,
 	starsaw_wl: { [string]: boolean? },
+	amulet_prefer: { [string]: boolean? },
 	baby_love: boolean,
 	baby_love_farm: boolean,
 	tunnel_bear: boolean,

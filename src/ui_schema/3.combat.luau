@@ -44,6 +44,23 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		}, nil, { Multiple = true, Indent = true, ShowIf = { Id = "starsaw" } }),
 	}, { Enabled = true }),
 
+	UI.Folder("Amulets", {
+		UI.Label("For every amulet that is chosen automatically."),
+		UI.Dropdown("If Mixed, Decide By", "amulet_prefer", {
+			"Red Pollen",
+			"Blue Pollen",
+			"White Pollen",
+			"Pollen",
+			"Capacity",
+			"Bee Attack",
+			"Convert",
+			"Critical",
+			"Honey",
+			"Movespeed",
+		}, nil, { Multiple = true }),
+		UI.Label("A lost passive is up to you, unless the new one is a higher tier."),
+	}, { Right = true }),
+
 	UI.Folder("Boss Timers", {
 		UI.Label("Commando Chick: ...", "boss_timer_commando"),
 		UI.Label("Coconut Crab: ...", "boss_timer_coconut"),
@@ -59,7 +76,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Kill King Beetle", "king_beetle", false),
 		UI.Switch("Auto King Beetle Amulet", "amulet_kb", false),
 		UI.Switch("Auto Keep Old", "amulet_kb_old", false),
-		UI.Button("Configure Amulet", "amulet_kb_open"),
 	}),
 
 	UI.Folder("Monsters", {
@@ -87,7 +103,9 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Kill Windy Bee", "windy", false),
 		UI.Slider("Min Level", "windy_min", 1, 25, 1),
 		UI.Slider("Max Level", "windy_max", 1, 25, 25),
-		UI.Switch("Stop Farming Degraded Loot", "windy_degrade", false),
+		UI.Switch("Stop Farming Degraded Loot", "windy_degrade", false, {
+			Tooltip = "Stop after the first Windy reward each day, before diminishing returns set in",
+		}),
 		UI.Slider("Max Daily Kills", "windy_max_kills", 1, 20, 5),
 		UI.Switch("Auto Donate Cloud Vials", "vials_donate", false, { Tooltip = "Auto toys also needs to be enabled" }),
 		UI.Slider("Min Amount To Donate", "vials_min", 1, 10, 5),
@@ -114,7 +132,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Train Stump Snail", "snail", false),
 		UI.Switch("Auto Shell Amulet", "amulet_snail", false),
 		UI.Switch("Auto Keep Old", "amulet_snail_old", false),
-		UI.Button("Configure Amulet", "amulet_snail_open"),
 	}, { Right = true }),
 
 	UI.Folder("Ant Challenge", {
@@ -122,7 +139,6 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 		UI.Switch("Auto Buy Ant Pass", "ant_buy_pass", false),
 		UI.Switch("Auto Ant Amulet", "amulet_ant", false),
 		UI.Switch("Auto Keep Old", "amulet_ant_old", false),
-		UI.Button("Configure Amulet", "amulet_ant_open"),
 	}, { Right = true }),
 
 	UI.Folder("Beesmas", {
