@@ -91,7 +91,8 @@ const function get_token(
 		end
 
 		for _, bucket in buckets2 do
-			for i, pos in bucket do
+			for i, entry in bucket do
+				const pos = if typeof(entry) == "Vector3" then entry else entry.Pos
 				if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
 					continue
 				end

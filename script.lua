@@ -61127,31 +61127,32 @@ if an.IgnorePrio or an.IgnoreTokenLink then
 
 for f, g in e do
 			for h, i in g do
-				if not an.IgnoreHeight and math.abs(i.Y - aq.Y) > 6 then
+				const j = if typeof(i) == "Vector3" then i else i.Pos
+				if not an.IgnoreHeight and math.abs(j.Y - aq.Y) > 6 then
 					continue
 				end
 
-const j = i.X - aq.X
-				const k = i.Z - aq.Z
-				const l = j * j + k * k
+const k = j.X - aq.X
+				const l = j.Z - aq.Z
+				const m = k * k + l * l
 
 if
-					ap and l >= ap
-					or not ag(i, an.Origin, an.Range)
-					or an.Avoid and ai(an.Avoid, aq, i)
+					ap and m >= ap
+					or not ag(j, an.Origin, an.Range)
+					or an.Avoid and ai(an.Avoid, aq, j)
 				then
 					continue
 				end
 
-const m = al[h]
-				if m and m.End - as - 0.5 < math.sqrt(l) / ar then
+const n = al[h]
+				if n and n.End - as - 0.5 < math.sqrt(m) / ar then
 					continue
 				end
 
 at = g
 				au = h
-				b = i
-				ap = l
+				b = j
+				ap = m
 			end
 		end
 	end
