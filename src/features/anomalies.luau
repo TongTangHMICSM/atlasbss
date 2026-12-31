@@ -7,6 +7,7 @@ const Listeners = require("@s/core/listeners")
 const GatherInterrupt = require("@s/features/gather_interrupt")
 const Field = require("@s/movement/field")
 const Bamboo = require("@s/features/bamboo")
+const InstantConvert = require("@s/features/instant_convert")
 
 const Movement = require("@s/movement")
 const Pathfinding = require("@s/movement/pathfinding")
@@ -537,6 +538,11 @@ const function same_folder(field_name: string, kind: string, folder: Instance): 
 	return happenings ~= nil and happenings:FindFirstChild(kind) == folder
 end
 
+const function BackpackFull(): boolean
+	const ok, percentage = pcall(InstantConvert.GetBagPercentage)
+	return ok and type(percentage) == "number" and percentage >= 100
+end
+
 const function Run(context: Types.Context, field_name: string, kind: string, folder: Instance, zone: BasePart)
 	const actor = State.Character
 	const humanoid = State.Humanoid
@@ -567,6 +573,10 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		end
 		return
 	end
+	if kind == "BambooMinigame" and BackpackFull() then
+		worker_status = "Idle (backpack full)"
+		return
+	end
 
 	if not Plan.contains(zone_info, root.Position, 2) then
 		worker_status = `Travelling to {field_name}`
@@ -588,6 +598,13 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local signature: string?
 
 	while active() and os.clock() - started < MAX_DURATION do
+		if kind == "BambooMinigame" and BackpackFull() then
+			if State.Character == actor and humanoid.Parent then
+				humanoid:Move(Vector3.zero, false)
+			end
+			worker_status = "Idle (backpack full)"
+			return
+		end
 		if root.Position.Y < zone.Position.Y - 12 then
 			break
 		end
@@ -850,9 +867,22 @@ const function TryActivate(
 		return nil
 	end
 
-	const candidates = GetReadyRunes(active_fields)
+	local candidates = GetReadyRunes(active_fields)
 	if #candidates == 0 then
 		return nil
+	end
+	if BackpackFull() then
+		const available = {}
+		for _, candidate in candidates do
+			if Plan.Folders[candidate.field] ~= "BambooMinigame" then
+				table.insert(available, candidate)
+			end
+		end
+		candidates = available
+		if #candidates == 0 then
+			worker_status = "Idle (backpack full)"
+			return nil
+		end
 	end
 
 	last_rune_error = ""
@@ -947,7 +977,7 @@ const function RunAnomalies(context: Types.Context): boolean | string
 	const started = TryActivate(active_fields, active)
 	if started then
 		Run(context, started.field, started.kind, started.folder, started.zone)
-	else
+	elseif worker_status ~= "Idle (backpack full)" then
 		worker_status = "Idle"
 	end
 	return true
