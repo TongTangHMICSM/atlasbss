@@ -53149,6 +53149,10 @@ if aw == "BambooMinigame" then
 	end
 
 while aC() and os.clock() - U < n do
+		if aw == "BambooMinigame" and ak.WasClaimed() then
+
+break
+		end
 		if aq() then
 			if ae.Character == az and aA.Parent then
 				aA:Move(Vector3.zero, false)
@@ -53407,7 +53411,8 @@ if _ ~= Y or aM - aG > 0.35 then
 				else
 					const aU = i.bamboo_air_direction(aB.Position, aB.AssemblyLinearVelocity, aP)
 					if aU then
-						aA:Move(aU, false)
+
+aA:MoveTo(aB.Position + aU * 10)
 					else
 						aA:Move(Vector3.zero, false)
 					end

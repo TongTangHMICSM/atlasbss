@@ -671,6 +671,11 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	end
 
 	while active() and os.clock() - started < MAX_DURATION do
+		if kind == "BambooMinigame" and Bamboo.WasClaimed() then
+			-- Peak token already claimed: stop jumping so the post-round
+			-- loot pass can begin immediately.
+			break
+		end
 		if BackpackFull() then
 			if State.Character == actor and humanoid.Parent then
 				humanoid:Move(Vector3.zero, false)
@@ -937,7 +942,12 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				else
 					const direction = Plan.bamboo_air_direction(root.Position, root.AssemblyLinearVelocity, target)
 					if direction then
-						humanoid:Move(direction, false)
+						-- MoveTo is required for horizontal air control; Move()
+						-- left horizontal velocity at zero during spring flight.
+						-- Re-aim a short lead point each tick so the predictive
+						-- controller can accelerate toward the platform and then
+						-- brake hard against its velocity before overshooting.
+						humanoid:MoveTo(root.Position + direction * 10)
 					else
 						humanoid:Move(Vector3.zero, false)
 					end
