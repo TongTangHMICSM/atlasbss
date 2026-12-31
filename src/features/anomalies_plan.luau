@@ -4,6 +4,7 @@ export type FieldZone = {
 }
 
 export type AnomalyNode = {
+	read name: string?,
 	read position: Vector3,
 	read index: number?,
 	read on: boolean?,
@@ -14,7 +15,14 @@ export type AnomalyNode = {
 	read tenacious: boolean?,
 	read need: number?,
 	read meter: number?,
+	read token: boolean?,
 }
+
+-- A normal jump from the field floor reaches about 18.8 studs of root height.
+-- A jump from a solid shoot triggers the minigame spring and carries the
+-- player roughly 23-24 studs sideways before landing back on a shoot.
+const BAMBOO_GROUND_RISE = 18.5
+const BAMBOO_JUMP_GAP = 24
 
 const Plan = {
 	Folders = {
@@ -230,6 +238,104 @@ const function point(
 	return best, action
 end
 
+--- Picks the first shoot on a shortest reachable path to the token shoot.
+--- `fromName` is the solid shoot the player last stood on; nil means the field
+--- floor at `fromY`. The path only climbs or moves sideways between shoots, and
+--- every edge is a jump the player can actually make.
+const function bamboo_target(
+	nodes: { AnomalyNode },
+	fromName: string?,
+	fromY: number
+): (Vector3?, string?)
+	const solids: { AnomalyNode } = {}
+	local token_index: number? = nil
+	for _, node in nodes do
+		if node.solid then
+			table.insert(solids, node)
+			if node.token then
+				token_index = #solids
+			end
+		end
+	end
+	if #solids == 0 then
+		return nil, nil
+	end
+	if not token_index then
+		local highest = -math.huge
+		for i, node in ipairs(solids) do
+			if node.position.Y > highest then
+				token_index, highest = i, node.position.Y
+			end
+		end
+	end
+
+	local start_index: number? = nil
+	if fromName then
+		for i, node in ipairs(solids) do
+			if node.name == fromName then
+				start_index = i
+				break
+			end
+		end
+	end
+
+	const parent: { [number]: number } = {}
+	const queue: { number } = {}
+	if start_index then
+		parent[start_index] = 0
+		table.insert(queue, start_index)
+	else
+		for i, node in ipairs(solids) do
+			const rise = node.position.Y - fromY
+			if rise >= -1 and rise <= BAMBOO_GROUND_RISE then
+				parent[i] = 0
+				table.insert(queue, i)
+			end
+		end
+	end
+
+	local found = false
+	local head = 1
+	while head <= #queue do
+		const i = queue[head]
+		head += 1
+		if i == token_index then
+			found = true
+			break
+		end
+		const a = solids[i]
+		for j, b in ipairs(solids) do
+			if parent[j] == nil then
+				const rise = b.position.Y - a.position.Y
+				if rise >= -1 and gap(a.position, b.position) <= BAMBOO_JUMP_GAP then
+					parent[j] = i
+					table.insert(queue, j)
+				end
+			end
+		end
+	end
+	if not found then
+		return nil, nil
+	end
+	if start_index and token_index == start_index then
+		return nil, "On Token Bamboo Shoot"
+	end
+
+	local current = token_index
+	if start_index then
+		while parent[current] ~= start_index do
+			current = parent[current]
+		end
+	else
+		while parent[current] ~= nil and parent[current] ~= 0 do
+			current = parent[current]
+		end
+	end
+
+	const target = solids[current]
+	return target.position, "Jump to Bamboo Shoot"
+end
+
 const function path_clear(
 	field: FieldZone,
 	from: Vector3,
@@ -274,6 +380,7 @@ return {
 	contains = contains,
 	clamp = clamp,
 	point = point,
+	bamboo_target = bamboo_target,
 	path_clear = path_clear,
 	recover = recover,
 }

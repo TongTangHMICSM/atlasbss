@@ -513,6 +513,7 @@ const function snapshot(kind: string, folder: Instance): ({ Plan.AnomalyNode }?,
 						position += Vector3.new(0, part.Size.X * 0.5 + 3, 0)
 					end
 					table.insert(nodes, {
+						name = model.Name,
 						position = position,
 						solid = model:GetAttribute("Solid") == true,
 						locked = model:GetAttribute("Locked") == true,
@@ -520,6 +521,7 @@ const function snapshot(kind: string, folder: Instance): ({ Plan.AnomalyNode }?,
 						tenacious = model:GetAttribute("Tenacious") == true,
 						need = model:GetAttribute("Need"),
 						meter = model:GetAttribute("Meter"),
+						token = if kind == "BambooMinigame" then model:GetAttribute("TokenShoot") == true else nil,
 					})
 				end
 			end
@@ -596,6 +598,8 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local last_jump = -math.huge
 	local last_progress = started
 	local signature: string?
+	local bamboo_support_name: string? = nil
+	local bamboo_support_y = root.Position.Y
 
 	while active() and os.clock() - started < MAX_DURATION do
 		if BackpackFull() then
@@ -612,6 +616,35 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		const nodes, good = snapshot(kind, folder)
 		if not nodes then
 			break
+		end
+
+		if kind == "BambooMinigame" then
+			-- Remember which solid shoot the player last stood on. While airborne the
+			-- launch platform stays the reference for the next jump, so the chosen
+			-- target never changes halfway through a jump.
+			if humanoid.FloorMaterial ~= Enum.Material.Air then
+				local support: Plan.AnomalyNode? = nil
+				local support_gap = math.huge
+				for _, node in ipairs(nodes) do
+					if node.solid and node.name and math.abs(node.position.Y - root.Position.Y) <= 4 then
+						const dx, dz = node.position.X - root.Position.X, node.position.Z - root.Position.Z
+						const horizontal = math.sqrt(dx * dx + dz * dz)
+						if horizontal <= 5.5 and horizontal < support_gap then
+							support, support_gap = node, horizontal
+						end
+					end
+				end
+				if support then
+					bamboo_support_name = support.name
+					bamboo_support_y = support.position.Y
+				else
+					const humanoid_state = humanoid:GetState()
+					if humanoid_state == Enum.HumanoidStateType.Running or humanoid_state == Enum.HumanoidStateType.Landed then
+						bamboo_support_name = nil
+						bamboo_support_y = root.Position.Y
+					end
+				end
+			end
 		end
 
 		if kind == "BambooMinigame" and Bamboo.TokenLimitReached() then
@@ -658,6 +691,9 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		for _, node in nodes do
 			table.insert(parts, `{tostring(node.meter)}:{tostring(node.solid)}:{tostring(node.up)}`)
 		end
+		if kind == "BambooMinigame" then
+			table.insert(parts, `support:{tostring(bamboo_support_name)}:{tostring(bamboo_support_y)}`)
+		end
 		const next_signature = table.concat(parts, "|")
 		const now = os.clock()
 		if next_signature ~= signature then
@@ -670,15 +706,20 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		const safe = function()
 			return true
 		end
-		local target, action = Plan.point(
-			kind,
-			zone_info,
-			me,
-			nodes,
-			good,
-			safe,
-			StateConfig.anomalies_tenacious
-		)
+		local target, action
+		if kind == "BambooMinigame" then
+			target, action = Plan.bamboo_target(nodes, bamboo_support_name, bamboo_support_y)
+		else
+			target, action = Plan.point(
+				kind,
+				zone_info,
+				me,
+				nodes,
+				good,
+				safe,
+				StateConfig.anomalies_tenacious
+			)
+		end
 
 		if
 			target
