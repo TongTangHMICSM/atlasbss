@@ -573,7 +573,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		end
 		return
 	end
-	if kind == "BambooMinigame" and BackpackFull() then
+	if BackpackFull() then
 		worker_status = "Idle (backpack full)"
 		return
 	end
@@ -598,7 +598,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local signature: string?
 
 	while active() and os.clock() - started < MAX_DURATION do
-		if kind == "BambooMinigame" and BackpackFull() then
+		if BackpackFull() then
 			if State.Character == actor and humanoid.Parent then
 				humanoid:Move(Vector3.zero, false)
 			end
@@ -867,22 +867,13 @@ const function TryActivate(
 		return nil
 	end
 
-	local candidates = GetReadyRunes(active_fields)
-	if #candidates == 0 then
+	if BackpackFull() then
+		worker_status = "Idle (backpack full)"
 		return nil
 	end
-	if BackpackFull() then
-		const available = {}
-		for _, candidate in candidates do
-			if Plan.Folders[candidate.field] ~= "BambooMinigame" then
-				table.insert(available, candidate)
-			end
-		end
-		candidates = available
-		if #candidates == 0 then
-			worker_status = "Idle (backpack full)"
-			return nil
-		end
+	const candidates = GetReadyRunes(active_fields)
+	if #candidates == 0 then
+		return nil
 	end
 
 	last_rune_error = ""

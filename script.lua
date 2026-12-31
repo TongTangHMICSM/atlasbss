@@ -52866,7 +52866,7 @@ if au == "BambooMinigame" and ak.TokenLimitReached() then
 end
 		return
 	end
-	if au == "BambooMinigame" and aq() then
+	if aq() then
 		F = "Idle (backpack full)"
 		return
 	end
@@ -52891,7 +52891,7 @@ const V = os.clock()
 	local Y
 
 while R() and os.clock() - V < k do
-		if au == "BambooMinigame" and aq() then
+		if aq() then
 			if ae.Character == O and P.Parent then
 				P:Move(Vector3.zero, false)
 			end
@@ -53151,22 +53151,13 @@ end
 		return nil
 	end
 
-local az = L(aw)
-	if #az == 0 then
+if aq() then
+		F = "Idle (backpack full)"
 		return nil
 	end
-	if aq() then
-		const aA = {}
-		for aB, M in az do
-			if e.Folders[M.field] ~= "BambooMinigame" then
-				table.insert(aA, M)
-			end
-		end
-		az = aA
-		if #az == 0 then
-			F = "Idle (backpack full)"
-			return nil
-		end
+	const az = L(aw)
+	if #az == 0 then
+		return nil
 	end
 
 z = ""
