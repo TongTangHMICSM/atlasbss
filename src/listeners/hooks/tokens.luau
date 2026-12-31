@@ -16,6 +16,13 @@ const TokensIdMap = Items.TokensIdMap
 const TaskPrioTokens = Items.TaskPrioTokens
 
 const token_names: { [string]: string? } = {}
+const ability_names: { [string]: boolean? } = {}
+for _, token in AbilityTokens do
+	ability_names[token.Name] = true
+end
+for _, token in PriorityTokens.Ability do
+	ability_names[token.Name] = true
+end
 for _, list in { AbilityTokens, PriorityTokens.Ability, PriorityTokens.Loot, PriorityTokens.Treats } do
 	for _, token in list do
 		token_names[`rbxassetid://{token.Icon}`] = token.Name
@@ -136,6 +143,8 @@ const function on_event(name: string, t: unknown): ...unknown
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
 				ItemName = item_names[icon],
+				TokenName = token_names[icon],
+				IsAbilityToken = token_names[icon] ~= nil and ability_names[token_names[icon] :: string] == true,
 			}
 		end
 

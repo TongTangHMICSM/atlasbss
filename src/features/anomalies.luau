@@ -7,8 +7,10 @@ const Listeners = require("@s/core/listeners")
 const GatherInterrupt = require("@s/features/gather_interrupt")
 const Field = require("@s/movement/field")
 const Bamboo = require("@s/features/bamboo")
+const Bramble = require("@s/features/bramble")
 const InstantConvert = require("@s/features/instant_convert")
 const Loot = require("@s/features/loot")
+const Items = require("@s/listeners/state").Items
 
 const Movement = require("@s/movement")
 const Pathfinding = require("@s/movement/pathfinding")
@@ -553,6 +555,48 @@ const function BackpackFull(): boolean
 	return ok and type(percentage) == "number" and percentage >= 100
 end
 
+-- Only active/buff ability tokens from the "Ability Tokens" category.
+const ROSE_ABILITY_BUCKETS = { "Token", "PriorityToken", "BuffToken", "Sticker" }
+
+--- Nearest collectible ability token currently in Rose Field, by horizontal distance.
+const function nearest_rose_ability_token(position: Vector3): (Vector3?, string?)
+	const field: any = Items.Field["Rose Field"]
+	if not field then
+		return nil
+	end
+	const humanoid = State.Humanoid
+	const speed = if humanoid and humanoid.WalkSpeed > 1 then humanoid.WalkSpeed else 16
+	const now = os.clock()
+	local best: Vector3? = nil
+	local best_name: string? = nil
+	local best_distance = math.huge
+
+	for _, name in ipairs(ROSE_ABILITY_BUCKETS) do
+		const bucket = field[name]
+		if type(bucket) == "table" then
+			for id, entry in pairs(bucket) do
+				local pos: Vector3? = nil
+				if typeof(entry) == "Vector3" then
+					pos = entry
+				elseif type(entry) == "table" and typeof(entry.Pos) == "Vector3" then
+					pos = entry.Pos
+				end
+				if pos and math.abs(pos.Y - position.Y) <= 8 then
+					const dx, dz = pos.X - position.X, pos.Z - position.Z
+					const distance = math.sqrt(dx * dx + dz * dz)
+					const info = Items.TokensIdMap[id]
+					const is_ability = info and info.IsAbilityToken == true and type(info.TokenName) == "string"
+					const expires_ok = not (info and type(info.End) == "number" and info.End - now - 0.3 < distance / speed)
+					if is_ability and expires_ok and distance < best_distance then
+						best, best_name, best_distance = pos, info.TokenName, distance
+					end
+				end
+			end
+		end
+	end
+	return best, best_name
+end
+
 const function Run(context: Types.Context, field_name: string, kind: string, folder: Instance, zone: BasePart)
 	const actor = State.Character
 	const humanoid = State.Humanoid
@@ -823,6 +867,31 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				safe,
 				StateConfig.anomalies_tenacious
 			)
+			if kind == "BrambleAnomaly" then
+				-- Rose brambles: keep moving for ability tokens instead of
+				-- standing beside a bramble. Evade waves/pulses first.
+				const brambles: { [string]: Vector3 } = {}
+				for _, node in ipairs(nodes) do
+					if node.name then
+						brambles[node.name] = node.position
+					end
+				end
+				const dodge = Bramble.EvadeDirection(root.Position, brambles)
+				if dodge then
+					target = Vector3.new(
+						root.Position.X + dodge.X * Bramble.EvadeStep,
+						zone_info.Position.Y + 3,
+						root.Position.Z + dodge.Z * Bramble.EvadeStep
+					)
+					action = "Dodge Bramble attack"
+				else
+					const token_pos, token_name = nearest_rose_ability_token(root.Position)
+					if token_pos then
+						target = Vector3.new(token_pos.X, zone_info.Position.Y + 3, token_pos.Z)
+						action = `Collecting ability token ({token_name})`
+					end
+				end
+			end
 		end
 
 		if
