@@ -138,6 +138,11 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 				"Gifted Diamond Egg",
 				"Gifted Mythic Egg",
 			}, nil, { Multiple = true }),
+
+			UI.Switch("Auto Collect Hidden Stickers", "hidden_stickers", false, {
+				Tooltip = "Clicks hidden sticker ClickDetectors directly without moving or tweening.",
+			}),
+			UI.Button("Collect Hidden Stickers Now", "collect_hidden_stickers_now"),
 		}, { Enabled = true }),
 
 		UI.Folder("Dapper Bear Shop", {
