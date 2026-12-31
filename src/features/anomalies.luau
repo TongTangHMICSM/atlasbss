@@ -675,6 +675,14 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 				end
 			end
+			if growing and Bamboo.IsUnlocked() then
+				-- The reward is already reachable through the solid shoots.
+				-- Do not wait for optional still-growing shoots to finish.
+				const ground_y = math.min(root.Position.Y, zone_info.Position.Y + 3)
+				if Plan.bamboo_target(nodes, nil, ground_y) ~= nil then
+					growing = false
+				end
+			end
 			if growing then
 				Field.Farm(field_name)
 				context.SkipConvert = true
@@ -768,7 +776,12 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 					humanoid:MoveTo(target)
 				else
-					humanoid:MoveTo(target)
+					const direction = Plan.bamboo_air_direction(root.Position, root.AssemblyLinearVelocity, target)
+					if direction then
+						humanoid:Move(direction, false)
+					else
+						humanoid:Move(Vector3.zero, false)
+					end
 				end
 			else
 				if

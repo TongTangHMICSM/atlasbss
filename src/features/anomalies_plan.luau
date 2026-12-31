@@ -23,6 +23,9 @@ export type AnomalyNode = {
 -- player roughly 23-24 studs sideways before landing back on a shoot.
 const BAMBOO_GROUND_RISE = 18.5
 const BAMBOO_JUMP_GAP = 24
+-- Measured horizontal air-control acceleration during a shoot spring jump
+-- (0 -> ~60 studs/s in about 0.45s). Used to brake before overshooting.
+const BAMBOO_AIR_ACCEL = 135
 
 const Plan = {
 	Folders = {
@@ -336,6 +339,35 @@ const function bamboo_target(
 	return target.position, "Jump to Bamboo Shoot"
 end
 
+--- Horizontal steering while flying between shoots. Accelerate toward the
+--- target until the remaining distance equals the stopping distance, then
+--- brake directly against the current horizontal velocity. Returns nil when
+--- the player is already parked above the target and should not push at all.
+const function bamboo_air_direction(position: Vector3, velocity: Vector3, target: Vector3): Vector3?
+	const dx, dz = target.X - position.X, target.Z - position.Z
+	const distance = math.sqrt(dx * dx + dz * dz)
+	const vx, vz = velocity.X, velocity.Z
+	const speed = math.sqrt(vx * vx + vz * vz)
+
+	if distance < 0.35 and speed < 1.5 then
+		return nil
+	end
+
+	if distance > 0.01 then
+		const ux, uz = dx / distance, dz / distance
+		const along = vx * ux + vz * uz
+		const stopping = if along > 0 then along * along / (2 * BAMBOO_AIR_ACCEL) else 0
+		if along <= 0 or distance > stopping + 0.15 then
+			return Vector3.new(ux, 0, uz)
+		end
+	end
+
+	if speed > 0.5 then
+		return Vector3.new(-vx / speed, 0, -vz / speed)
+	end
+	return nil
+end
+
 const function path_clear(
 	field: FieldZone,
 	from: Vector3,
@@ -381,6 +413,7 @@ return {
 	clamp = clamp,
 	point = point,
 	bamboo_target = bamboo_target,
+	bamboo_air_direction = bamboo_air_direction,
 	path_clear = path_clear,
 	recover = recover,
 }

@@ -99,10 +99,16 @@ const function TokenLimitReached(): boolean
 	return false
 end
 
+--- True once the server has unlocked the reward token for this round.
+const function IsUnlocked(): boolean
+	return state.active and not state.claimed and state.status == "Unlocked"
+end
+
 Setup()
 
 return {
 	Setup = Setup,
 	TokenLimitReached = TokenLimitReached,
 	HasToken = HasToken,
+	IsUnlocked = IsUnlocked,
 }
