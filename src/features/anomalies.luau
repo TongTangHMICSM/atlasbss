@@ -600,6 +600,8 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local signature: string?
 	local bamboo_support_name: string? = nil
 	local bamboo_support_y = root.Position.Y
+	local bamboo_jump_for: string? = nil
+	local bamboo_jump_at = 0
 
 	while active() and os.clock() - started < MAX_DURATION do
 		if BackpackFull() then
@@ -635,11 +637,15 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 				end
 				if support then
+					if support.name ~= bamboo_support_name then
+						bamboo_jump_for = nil
+					end
 					bamboo_support_name = support.name
 					bamboo_support_y = support.position.Y
 				else
 					const humanoid_state = humanoid:GetState()
 					if humanoid_state == Enum.HumanoidStateType.Running or humanoid_state == Enum.HumanoidStateType.Landed then
+						bamboo_jump_for = nil
 						bamboo_support_name = nil
 						bamboo_support_y = root.Position.Y
 					end
@@ -741,16 +747,41 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		worker_status = action or `Waiting for {label} targets`
 
 		if target then
-			if
-				kind == "BambooMinigame"
-				and action == "Jump to Bamboo Shoot"
-				and humanoid.FloorMaterial ~= Enum.Material.Air
-				and now - last_jump > 1.2
-			then
-				Walk.Jump()
-				last_jump = now
+			if kind == "BambooMinigame" and action == "Jump to Bamboo Shoot" then
+				const vertical = root.AssemblyLinearVelocity.Y
+				const on_shoot = bamboo_support_name ~= nil
+				const grounded = humanoid.FloorMaterial ~= Enum.Material.Air and math.abs(vertical) < 30
+				if grounded and on_shoot then
+					-- Spring jumps need the player standing still on the shoot. Wait
+					-- for the launch instead of running straight off the platform.
+					if bamboo_jump_for ~= bamboo_support_name or now - bamboo_jump_at > 0.35 then
+						Walk.Jump()
+						last_jump = now
+						bamboo_jump_for = bamboo_support_name
+						bamboo_jump_at = now
+					end
+					humanoid:Move(Vector3.zero, false)
+				elseif grounded then
+					if now - last_jump > 1.2 then
+						Walk.Jump()
+						last_jump = now
+					end
+					humanoid:MoveTo(target)
+				else
+					humanoid:MoveTo(target)
+				end
+			else
+				if
+					kind == "BambooMinigame"
+					and action == "Jump to Bamboo Shoot"
+					and humanoid.FloorMaterial ~= Enum.Material.Air
+					and now - last_jump > 1.2
+				then
+					Walk.Jump()
+					last_jump = now
+				end
+				humanoid:MoveTo(target)
 			end
-			humanoid:MoveTo(target)
 		else
 			humanoid:Move(Vector3.zero, false)
 		end
