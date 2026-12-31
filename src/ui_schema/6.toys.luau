@@ -140,7 +140,7 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			}, nil, { Multiple = true }),
 
 			UI.Switch("Auto Collect Hidden Stickers", "hidden_stickers", false, {
-				Tooltip = "Clicks hidden sticker ClickDetectors directly without moving or tweening.",
+				Tooltip = "Walks to reachable hidden stickers and collects them at the sticker. Falls back to direct clicking when unreachable.",
 			}),
 			UI.Button("Collect Hidden Stickers Now", "collect_hidden_stickers_now"),
 		}, { Enabled = true }),

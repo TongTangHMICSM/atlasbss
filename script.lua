@@ -45707,7 +45707,7 @@ ac.Switch("Auto Sticker Printer", "printer", false),
 			}, nil, { Multiple = true }),
 
 ac.Switch("Auto Collect Hidden Stickers", "hidden_stickers", false, {
-				Tooltip = "Clicks hidden sticker ClickDetectors directly without moving or tweening.",
+				Tooltip = "Walks to reachable hidden stickers and collects them at the sticker. Falls back to direct clicking when unreachable.",
 			}),
 			ac.Button("Collect Hidden Stickers Now", "collect_hidden_stickers_now"),
 		}, { Enabled = true }),
@@ -56634,78 +56634,246 @@ end a.c8=function()local ac=a.cache.c8 if not ac then ac={c=aa()}a.cache.c8=ac e
 return nil
 end a.c9=function()local ac=a.cache.c9 if not ac then ac={c=aa()}a.cache.c9=ac end return ac.c end end do local function aa()
 
-const ac = 3
+const ac = a.f()
+const ad = a.i().State
+const ae = a.aB()
+const af = a.aA()
+const ag = a.at()
+const ah = a.n()
 
-const ad= (setmetatable({}, { __mode = "k" }) )
+const ai = 3
+const aj = 8
+const ak = 2
+const al = 0.5
 
-const function ae(af)
-if not af:IsA"BasePart"then
+const am= (setmetatable({}, { __mode = "k" }) )
+
+const function an(ao)
+if not ao:IsA"BasePart"then
 		return nil
 	end
 
-const ag = af:FindFirstChild"ClickDetector"
-if not ag or not ag:IsA"ClickDetector"then
+const ap = ao:FindFirstChild"ClickDetector"
+if not ap or not ap:IsA"ClickDetector"then
 		return nil
 	end
-	if ag.MaxActivationDistance <= 0 then
+	if ap.MaxActivationDistance <= 0 then
 		return nil
 	end
-	return ag
+	return ap
 end
 
-const function af(ag)
+const function ao(ap)
 if type(getconnections) == "function" then
-		const ah, ai = pcall(getconnections, ag.MouseClick)
-		if ah and type(ai) == "table" then
-			local aj = false
-			for ak, al in ipairs(ai) do
-				const am = al.Function
-				if type(am) == "function" and pcall(am) then
-					aj = true
+		const aq, ar = pcall(getconnections, ap.MouseClick)
+		if aq and type(ar) == "table" then
+			local as = false
+			for at, au in ipairs(ar) do
+				const av = au.Function
+				if type(av) == "function" and pcall(av) then
+					as = true
 				end
 			end
-			if aj then
+			if as then
 				return true
 			end
 		end
 	end
 
 if type(fireclickdetector) == "function" then
-		return (pcall(fireclickdetector, ag, 1000000000))
+		return (pcall(fireclickdetector, ap, 1000000000))
 	end
 
 return false
 end
 
-const function ag(ah)
-const ai = workspace:FindFirstChild"HiddenStickers"
-if not ai then
+const function ap(aq, ar)
+local as = ac.Root
+	const at = if as then as.Position else Vector3.zero
+	local au = {}
+
+for av, aw in ipairs(aq:GetChildren()) do
+		if not aw:IsA"BasePart"then
+			continue
+		end
+		if am[aw] and ar - am[aw] < ai then
+			continue
+		end
+
+const ax = an(aw)
+		if ax then
+			table.insert(au, {
+				part = aw,
+				detector = ax,
+				distance = (aw.Position - at).Magnitude,
+			})
+		end
+	end
+
+table.sort(au, function(av, aw)
+		return av.distance < aw.distance
+	end)
+	return au
+end
+
+const function aq(ar, as)
+local at = 0
+
+for au, av in ipairs(ar:GetChildren()) do
+		if not av:IsA"BasePart"then
+			continue
+		end
+		if am[av] and as - am[av] < ai then
+			continue
+		end
+
+const aw = an(av)
+		if aw and ao(aw) then
+			am[av] = as
+			at += 1
+		end
+	end
+
+return at
+end
+
+const function ar(as)
+const at = workspace:FindFirstChild"HiddenStickers"
+if not at then
+		return 0
+	end
+	return aq(at, as or os.clock())
+end
+
+const function as(at, au)
+const av = math.max(0, au - al)
+	const aw = {}
+	for ax, ay in pairs(ag) do
+		const az = (ay - at).Magnitude
+		if az <= av then
+			table.insert(aw, { position = ay, distance = az })
+		end
+	end
+	table.sort(aw, function(ax, ay)
+		return ax.distance < ay.distance
+	end)
+	return aw
+end
+
+const function at(au, av)
+return au.Parent ~= nil
+		and av.Parent ~= nil
+		and av.Health > 0
+		and ac.Character == au
+		and ac.Context.Cancelled ~= true
+		and not ah.Stopped(av)
+end
+
+const function au(av, aw)
+const ax = ac.Character
+	const ay = ac.Humanoid
+	const az = ac.Root
+	if not ax or not ay or not az then
+		return false
+	end
+
+const aA = aw.MaxActivationDistance
+	const aB = as(av.Position, aA)
+	const aC = ac.Console
+	local aD = 0
+
+for aE, aF in ipairs(aB) do
+		if aD >= ak or not at(ax, ay) then
+			break
+		end
+
+const aG = af.GetPath(az.Position, aF.position, ad.cannon, ad.jump_shortcuts)
+		if not aG then
+			continue
+		end
+		aD += 1
+
+if aC then
+			const aH = (av.Position - az.Position).Magnitude
+			aC.Log(`Walking to hidden sticker ({math.floor(aH + 0.5)} studs away)`)
+		end
+
+const aH = ae.Move(aF.position, "Hidden Sticker", aG, true)
+		if not at(ax, ay) then
+			return false
+		end
+		if aH and av.Parent and (az.Position - av.Position).Magnitude <= aA then
+			return true
+		end
+	end
+
+return false
+end
+
+const function av(aw)
+const ax = workspace:FindFirstChild"HiddenStickers"
+if not ax then
 		return 0
 	end
 
-const aj = ah or os.clock()
-	local ak = 0
+const ay = aw or os.clock()
+	const az = ap(ax, ay)
+	local aA = 0
+	const aB = ac.Console
 
-for al, am in ipairs(ai:GetChildren()) do
-		if not am:IsA"BasePart"then
+for aC, aD in ipairs(az) do
+		const aE, aF = aD.part, aD.detector
+		if not aE.Parent then
 			continue
 		end
-		if ad[am] and aj - ad[am] < ac then
+		if am[aE] and ay - am[aE] < ai then
 			continue
 		end
 
-const an = ae(am)
-		if an and af(an) then
-			ad[am] = aj
-			ak += 1
+const aG = ac.Character
+		const aH = ac.Humanoid
+		const aI = ac.Root
+		if not aG or not aH or not aI or aH.Health <= 0 or ac.Context.Cancelled == true then
+			break
+		end
+
+local b = false
+		const c = (aI.Position - aE.Position).Magnitude
+		local d = false
+		local e = false
+
+if c > aj then
+			d = true
+			e = au(aE, aF)
+			if not at(aG, aH) then
+				break
+			end
+			e = e and aE.Parent ~= nil
+		end
+
+if e then
+			b = ao(aF)
+		end
+
+if not b and not e and aE.Parent then
+			b = ao(aF)
+			if b and d and aB then
+				aB.Log"Hidden sticker not reached on foot; collected directly"
+end
+		end
+
+if b then
+			am[aE] = ay
+			aA += 1
 		end
 	end
 
-return ak
+return aA
 end
 
 return {
-	CollectHidden = ag,
+	CollectHidden = av,
+	CollectHiddenDirect = ar,
 }
 end a.da=function()local ac=a.cache.da if not ac then ac={c=aa()}a.cache.da=ac end return ac.c end end do local function aa()
 const ac = a.l()
@@ -56715,13 +56883,13 @@ const af = ad.State
 const ag = a.da()
 
 const function ah()
-	const ai = ag.CollectHidden()
-	const aj = ae.Notify
-	if aj then
-		aj(
+	const ai = ae.Notify
+	const aj = ag.CollectHiddenDirect()
+	if ai then
+		ai(
 			"Hidden Stickers",
-			if ai > 0
-				then `Clicked {ai} hidden sticker(s)`
+			if aj > 0
+				then `Clicked {aj} hidden sticker(s)`
 				else "No visible hidden stickers found"
 		)
 	end

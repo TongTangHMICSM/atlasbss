@@ -5,8 +5,8 @@ const StateConfig = Config.State
 const Stickers = require("@s/features/stickers")
 
 const function collect_manual()
-	const clicked = Stickers.CollectHidden()
 	const notify = State.Notify
+	const clicked = Stickers.CollectHiddenDirect()
 	if notify then
 		notify(
 			"Hidden Stickers",
