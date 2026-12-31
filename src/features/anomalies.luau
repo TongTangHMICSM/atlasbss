@@ -1188,26 +1188,38 @@ end
 
 const function RunAnomalies(context: Types.Context): boolean | string
 	worker_status = "Idle"
+
+	const function finish_run(field_name: string, kind: string, folder: Instance, result: boolean | string?): boolean | string
+		if result == "farm" then
+			return "farm"
+		end
+		const ended = not same_folder(field_name, kind, folder)
+		const claimed = kind == "BambooMinigame" and Bamboo.WasClaimed()
+		if (ended or claimed) and not looted_folders[folder] then
+			looted_folders[folder] = true
+			const actor = State.Character
+			if actor and State.Character == actor and State.Humanoid.Health > 0 then
+				const console = State.Console
+				if console then
+					console.Log(`Anomaly ended; collecting dropped loot in {field_name}`)
+				end
+				worker_status = "Collecting anomaly loot"
+				Loot(field_name, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true })
+			end
+		end
+		-- Highest priority: if the anomaly is still running (e.g. backpack-full
+		-- pause or a retry after a stall), go straight back into fallback
+		-- conversion, then re-enter anomalies next Heartbeat.
+		if same_folder(field_name, kind, folder) and not ignored_folders[folder] and not claimed then
+			return "farm"
+		end
+		return true
+	end
+
 	const active_fields, field_name, kind, folder, zone = FindActive()
 	if field_name and kind and folder and zone then
 		const result = Run(context, field_name, kind, folder, zone)
-		if result ~= "farm" then
-			const ended = not same_folder(field_name, kind, folder)
-			const claimed = kind == "BambooMinigame" and Bamboo.WasClaimed()
-			if (ended or claimed) and not looted_folders[folder] then
-				looted_folders[folder] = true
-				const actor = State.Character
-				if actor and State.Character == actor and State.Humanoid.Health > 0 then
-					const console = State.Console
-					if console then
-						console.Log(`Anomaly ended; collecting dropped loot in {field_name}`)
-					end
-					worker_status = "Collecting anomaly loot"
-					Loot(field_name, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true })
-				end
-			end
-		end
-		return if result == "farm" then "farm" else true
+		return finish_run(field_name, kind, folder, result)
 	end
 
 	const actor = State.Character
@@ -1227,7 +1239,8 @@ const function RunAnomalies(context: Types.Context): boolean | string
 
 	const started = TryActivate(active_fields, active)
 	if started then
-		Run(context, started.field, started.kind, started.folder, started.zone)
+		const result = Run(context, started.field, started.kind, started.folder, started.zone)
+		return finish_run(started.field, started.kind, started.folder, result)
 	elseif worker_status ~= "Idle (backpack full)" then
 		worker_status = "Idle"
 	end

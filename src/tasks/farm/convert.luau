@@ -330,7 +330,10 @@ Manager.Add("convert", function(context, rbc: boolean?)
 		return not Context.Cancelled
 	end, 5)
 
-	return not Context.Cancelled
+	-- A completed conversion ends this fallback pass. Returning false makes
+	-- run_fallback stop immediately, so the next Heartbeat resumes the
+	-- highest-priority main tasks (anomalies first) instead of normal farming.
+	return false
 end, { "ComboField", "NoField", "SkipConvert" })
 
 Manager.EnabledTasks.convert = true

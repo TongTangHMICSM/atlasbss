@@ -859,9 +859,9 @@ return nil
 end a.j=function()local c=a.cache.j if not c then c={c=b()}a.cache.j=c end return c.c end end do local function b()
 return {
 	main = {
+		"anomalies",
 		"graph_status",
 		"menus",
-		"anomalies",
 		"rbc",
 		"hive",
 		"amulet",
@@ -50884,402 +50884,6 @@ ae.OnChange("webhook_graph_interval", ai.Refresh)
 ae.OnChange("webhook_graph_test", ai.Test)
 return true
 end a.cp=function()local ac=a.cache.cp if not ac then ac={c=aa()}a.cache.cp=ac end return ac.c end end do local function aa()
-return nil
-end a.cq=function()local ac=a.cache.cq if not ac then ac={c=aa()}a.cache.cq=ac end return ac.c end end do local function aa()a.b()
-
-const ad = a.i().Values
-
-const ae = a.f()
-const af = ae.Context
-
-const ag = a.a()
-const ah = ag.WaitWhile
-const ai = game:GetService"ReplicatedStorage"
-const aj = ai.Gui.MemoryMatchGui.MemoryMatchGuiTile
-
-const ak = a.d()
-const al = a.c()
-
-task.spawn(function()
-	const b = require(ai.MemoryMatchManager)
-	setthreadidentity(2)
-	b.InitListeners()
-end)
-
-const b = {
-	Basic = "Memory Match",
-	BadgeGuild = "Mega Memory Match",
-	Night = "Night Memory Match",
-	["35Zone"] = "Extreme Memory Match",
-	Winter = "Winter Memory Match",
-}
-
-const c = 3
-const d = 10
-
-const function e(f)
-local g = 0
-	for h in f do
-		g += 1
-	end
-	return g
-end
-
-const function f(g)
-const h = g.Grid.SlotArray
-	const i = g.MatchedTiles
-	const j = g.RevealedTiles
-
-const k = ad[`memorymatch_bl_{g.GameType.Name}`]
-local _=type(k) == "table"
-
-const l = g.LastSelectedIndex
-	if l and not i[l] then
-		const m = j[l]
-
-if m and not k[m] then
-			for n, o in h do
-				if n ~= l and not i[n] and j[n] == m and o.Tile.Flipped then
-					return { o }
-				end
-			end
-		end
-	end
-
-for m, n in h do
-		if i[m] then
-			continue
-		end
-
-const o = j[m]
-		if not o or k[o] then
-			continue
-		end
-
-for p, q in h do
-			if m == p or i[p] then
-				continue
-			end
-
-const r = j[p]
-			if not r then
-				continue
-			end
-
-if o == r then
-				const s = (table.create(2) )
-
-if n.Tile.Flipped then
-					table.insert(s, n)
-				end
-
-if q.Tile.Flipped then
-					table.insert(s, q)
-				end
-
-if #s > 0 then
-					return s
-				end
-			end
-		end
-	end
-
-return nil
-end
-
-const function g(
-	h,
-	i
-)
-const j = h.Tile.Button
-	if not j:IsA"ImageButton"then
-		const k = ae.Console
-k.Error"Invalid slot button"
-return "error"
-	end
-
-const k = i.Grid
-	const l = i.Chances
-	const m = i.LastSelectedIndex
-	const n = i.RevealedTiles[h.Index]
-
-const o = getconnections(j.Activated)
-	for p, q in o do
-		const r = q.Function
-		if r then
-			al(r, aj)
-		end
-	end
-
-const p = ah(function()
-		return not af.Cancelled
-			and (not k.InputActive or i.WaitingForResponse)
-			and not i.Finished
-			and k.Alive
-	end, 4)
-
-if af.Cancelled then
-		return "cancelled"
-	end
-
-if
-		not p
-		or i.Chances == l
-			and i.LastSelectedIndex == m
-			and i.RevealedTiles[h.Index] == n
-			and not i.Finished
-			and k.Alive
-	then
-		return "stalled"
-	end
-
-task.wait(0.15)
-	return "ok"
-end
-
-return function()
-const h = ae.Console
-const i = (debug.getupvalue(ak.MemoryMatchManager, 2) )
-const j = if i then i.Grid else nil
-
-if not i or not j then
-		h.Error"No active memory match game found"
-return false
-	end
-
-h.Status(true, `Doing {b[i.GameType.Name]}: {i.Chances} chances remaining`)
-
-const k = ah(function()
-		return not af.Cancelled
-			and (not j.InputActive or i.WaitingForResponse)
-			and not i.Finished
-			and j.Alive
-	end, 4)
-
-if af.Cancelled or not k or i.Finished or not j.Alive then
-		if not af.Cancelled and not k then
-			h.Error"Memory match timed out waiting for input"
-end
-		return false
-	end
-
-const l = i.NumTiles
-	const m = j.SlotArray
-	local n = 0
-
-local o = i.Chances
-	local p = e(i.MatchedTiles)
-	local q = e(i.RevealedTiles)
-	local r = os.clock()
-
-const function s()
-const t = i.Chances
-		const u = e(i.MatchedTiles)
-		const v = e(i.RevealedTiles)
-
-if t ~= o or u ~= p or v ~= q then
-			o, p, q = t, u, v
-			r = os.clock()
-			return false
-		end
-
-if os.clock() - r >= d then
-			h.Error"Memory match made no progress"
-return true
-		end
-
-return false
-	end
-
-while not af.Cancelled and i.Chances > 0 and j.Alive and not i.Finished do
-		if s() then
-			return false
-		end
-
-h.Status(true, `Doing {b[i.GameType.Name]}: {i.Chances} chances remaining`)
-		const t = f(i)
-
-if t then
-			for u, v in t do
-				const w = g(v, i)
-
-if w == "cancelled" or w == "error" then
-					return false
-				end
-
-if s() then
-					return false
-				end
-
-if w == "stalled" then
-					n += 1
-					if n >= c then
-						h.Error"Memory match stalled"
-return false
-					end
-					break
-				end
-
-n = 0
-			end
-		else
-			const u = i.MatchedTiles
-			const v = i.RevealedTiles
-			const w = (table.create(l) )
-
-for x = 1, l do
-				if not u[x] and not v[x] then
-					table.insert(w, x)
-				end
-			end
-
-if #w == 0 then
-				for x = 1, l do
-					if not u[x] and m[x].Tile.Flipped then
-						table.insert(w, x)
-					end
-				end
-			end
-
-if #w == 0 then
-				break
-			end
-
-const x = w[math.random(#w)]
-			const y = g(m[x], i)
-
-if y == "cancelled" or y == "error" then
-				return false
-			end
-
-if s() then
-				return false
-			end
-
-if y == "stalled" then
-				n += 1
-				if n >= c then
-					h.Error"Memory match stalled"
-return false
-				end
-			else
-				n = 0
-			end
-		end
-	end
-
-if af.Cancelled then
-		return false
-	end
-
-const t = {}
-	const u = table.create(#i.MatchedTiles / 2)
-
-for v in i.MatchedTiles do
-		const w = i.RevealedTiles[v]
-		t[w] = true
-	end
-
-for v in t do
-		table.insert(u, v)
-	end
-
-h.Status(true, `{b[i.GameType.Name]} Rewards: {table.concat(u, ", ")}`)
-	return true
-end
-end a.cr=function()local ac=a.cache.cr if not ac then ac={c=aa()}a.cache.cr=ac end return ac.c end end do local function aa()
-const ac = a.l()
-const ad = a.M()
-
-const ae = a.f()
-const af = ae.Context
-
-const ag = a.a()
-const ah = ag.LocalPlayer
-
-const ai = a.cr()
-const aj = ah.PlayerGui.ScreenGui.MinigameLayer
-
-const ak = ah.PlayerGui.ScreenGui.NPC
-const al = a.g().Run
-
-const b = 15
-local c, d = 0, 0
-
-ac.Add("menus", function(e)
-
-if ak.Visible then
-		if os.clock() >= c then
-			ad.Reset()
-			const f = al()
-
-if af.Cancelled then
-				return false
-			end
-
-task.wait(0.25)
-			if not f then
-				c = os.clock() + b
-			end
-		end
-	else
-		c = 0
-	end
-
-if aj.Visible then
-		local f = false
-
-for g, h in aj:GetChildren() do
-			if not h:IsA"ImageLabel"then
-				continue
-			end
-
-const i = h:FindFirstChild"GuiGrid"
-const j = h:FindFirstChild"ChancesFrame"
-const k = if j then j:FindFirstChild"CountLabel"else nil
-
-if
-				i
-				and k
-				and h.Position.Y.Scale ~= 1
-				and k:IsA"TextLabel"
-and k.Text ~= "0"
-			then
-				for l, m in i:GetChildren() do
-					if m:FindFirstChild"MemoryMatchGuiSlot"then
-						f = true
-
-if os.clock() >= d then
-							const n = ai()
-
-if not n then
-								if not af.Cancelled then
-									d = os.clock() + b
-								end
-								break
-							end
-
-return false
-						end
-					end
-				end
-			end
-		end
-
-if not f then
-			d = 0
-		end
-	else
-		d = 0
-	end
-
-return true
-end)
-
-ac.EnabledTasks.menus = true
-return nil
-end a.cs=function()local ac=a.cache.cs if not ac then ac={c=aa()}a.cache.cs=ac end return ac.c end end do local function aa()
-
 const ac = a.a()
 const ad = a.e()
 
@@ -51428,7 +51032,7 @@ return {
 	RoundId = b,
 	TimeLeft = c,
 }
-end a.ct=function()local ac=a.cache.ct if not ac then ac={c=aa()}a.cache.ct=ac end return ac.c end end do local function aa()
+end a.cq=function()local ac=a.cache.cq if not ac then ac={c=aa()}a.cache.cq=ac end return ac.c end end do local function aa()
 
 const ac = a.a()
 const ad = a.e()
@@ -51617,7 +51221,7 @@ return {
 	EvadeStep = ak,
 	State = al,
 }
-end a.cu=function()local ac=a.cache.cu if not ac then ac={c=aa()}a.cache.cu=ac end return ac.c end end do local function aa()a.b()
+end a.cr=function()local ac=a.cache.cr if not ac then ac={c=aa()}a.cache.cr=ac end return ac.c end end do local function aa()a.b()
 
 const ad = a.i().State
 
@@ -51712,7 +51316,7 @@ return {
 	Donate = f,
 	CheckFavour = h,
 }
-end a.cv=function()local ac=a.cache.cv if not ac then ac={c=aa()}a.cache.cv=ac end return ac.c end end do local function aa()a.b()
+end a.cs=function()local ac=a.cache.cs if not ac then ac={c=aa()}a.cache.cs=ac end return ac.c end end do local function aa()a.b()
 
 const ad = a.F().Items.Sprout
 
@@ -51721,7 +51325,7 @@ const af = ae.Context
 const ag = a.i().State
 
 const ah = a.d()
-const ai = a.cv()
+const ai = a.cs()
 
 const aj = a.F().Items
 const ak = a.aD().Farm
@@ -52088,7 +51692,7 @@ return {
 	DoToy = r,
 	GetCooldown = o,
 }
-end a.cw=function()local ac=a.cache.cw if not ac then ac={c=aa()}a.cache.cw=ac end return ac.c end end do local function aa()a.b()
+end a.ct=function()local ac=a.cache.ct if not ac then ac={c=aa()}a.cache.ct=ac end return ac.c end end do local function aa()a.b()
 local _=a.i()
 .State
 
@@ -52190,7 +51794,7 @@ return {
 	Equip = al,
 
 }
-end a.cx=function()local ac=a.cache.cx if not ac then ac={c=aa()}a.cache.cx=ac end return ac.c end end do local function aa()a.b()
+end a.cu=function()local ac=a.cache.cu if not ac then ac={c=aa()}a.cache.cu=ac end return ac.c end end do local function aa()a.b()
 
 const ad = a.i().State
 
@@ -52198,8 +51802,8 @@ const ae = a.f()
 const af = ae.Context
 
 const ag = a.d()
-const ah = a.cw()
-const ai = a.cx().Equip
+const ah = a.ct()
+const ai = a.cu().Equip
 
 const aj = a.q().Find
 const ak = a.aB().GummyLeave
@@ -52313,7 +51917,7 @@ return {
 	Run = l,
 	GetBagPercentage = f,
 }
-end a.cy=function()local ac=a.cache.cy if not ac then ac={c=aa()}a.cache.cy=ac end return ac.c end end do local function aa()
+end a.cv=function()local ac=a.cache.cv if not ac then ac={c=aa()}a.cache.cv=ac end return ac.c end end do local function aa()
 
 const ac = a.f()
 const ad = a.i().State
@@ -52386,7 +51990,7 @@ if b(c) then
 	end
 	return true
 end
-end a.cz=function()local ac=a.cache.cz if not ac then ac={c=aa()}a.cache.cz=ac end return ac.c end end do local function aa()
+end a.cw=function()local ac=a.cache.cw if not ac then ac={c=aa()}a.cache.cw=ac end return ac.c end end do local function aa()
 
 const ac = 18.5
 const ad = 24
@@ -52902,7 +52506,7 @@ contains = ak,
 	path_clear = j,
 	recover = d,
 }
-end a.cA=function()local ac=a.cache.cA if not ac then ac={c=aa()}a.cache.cA=ac end return ac.c end end do local function aa()a.b()
+end a.cx=function()local ac=a.cache.cx if not ac then ac={c=aa()}a.cache.cx=ac end return ac.c end end do local function aa()a.b()
 
 const ad = a.i().State
 const ae = a.f()
@@ -52911,16 +52515,16 @@ const ag = a.d()
 const ah = a.e()
 const ai = a.aC()
 const aj = a.q()
-const ak = a.ct()
-const al = a.cu()
-const b = a.cy()
-const c = a.cz()
+const ak = a.cq()
+const al = a.cr()
+const b = a.cv()
+const c = a.cw()
 const d = a.F().Items
 
 const e = a.aB()
 const f = a.aA()
 const h = a.n()
-const i = a.cA()
+const i = a.cx()
 const j = a.aJ()
 local _=
 af.RunService
@@ -54045,46 +53649,57 @@ end
 
 const function ay(az)
 N = "Idle"
-	const aA, aB, aC, aD, aE = am()
-	if aB and aC and aD and aE then
-		const aF = at(az, aB, aC, aD, aE)
-		if aF ~= "farm" then
-			const aG = not ap(aB, aC, aD)
-			const aH = aC == "BambooMinigame" and ak.WasClaimed()
-			if (aG or aH) and not L[aD] then
-				L[aD] = true
-				const aI = ae.Character
-				if aI and ae.Character == aI and ae.Humanoid.Health > 0 then
-					const aJ = ae.Console
-					if aJ then
-						aJ.Log(`Anomaly ended; collecting dropped loot in {aB}`)
-					end
-					N = "Collecting anomaly loot"
-					c(aB, u, v, { PrioritizeSwapper = true })
+
+const function aA(aB, aC, aD, aE)
+if aE == "farm" then
+			return "farm"
+		end
+		const aF = not ap(aB, aC, aD)
+		const aG = aC == "BambooMinigame" and ak.WasClaimed()
+		if (aF or aG) and not L[aD] then
+			L[aD] = true
+			const aH = ae.Character
+			if aH and ae.Character == aH and ae.Humanoid.Health > 0 then
+				const aI = ae.Console
+				if aI then
+					aI.Log(`Anomaly ended; collecting dropped loot in {aB}`)
 				end
+				N = "Collecting anomaly loot"
+				c(aB, u, v, { PrioritizeSwapper = true })
 			end
 		end
-		return if aF == "farm" then "farm" else true
-	end
 
-const aF = ae.Character
-	if not aF or ae.Character ~= aF then
+if ap(aB, aC, aD) and not K[aD] and not aG then
+			return "farm"
+		end
 		return true
 	end
 
-const function aG()
+const aB, aC, aD, aE, aF = am()
+	if aC and aD and aE and aF then
+		const aG = at(az, aC, aD, aE, aF)
+		return aA(aC, aD, aE, aG)
+	end
+
+const aG = ae.Character
+	if not aG or ae.Character ~= aG then
+		return true
+	end
+
+const function aH()
 return ad.anomalies_enabled == true
 			and ad.autofarm == true
 			and ae.Active == true
 			and not az.Cancelled
-			and ae.Character == aF
+			and ae.Character == aG
 			and ae.Humanoid.Health > 0
 			and ae.Humanoid.Parent ~= nil
 	end
 
-const aH = ax(aA, aG)
-	if aH then
-		at(az, aH.field, aH.kind, aH.folder, aH.zone)
+const aI = ax(aB, aH)
+	if aI then
+		const aJ = at(az, aI.field, aI.kind, aI.folder, aI.zone)
+		return aA(aI.field, aI.kind, aI.folder, aJ)
 	elseif N ~= "Idle (backpack full)" then
 		N = "Idle"
 	end
@@ -54097,11 +53712,11 @@ return {
 	GetStatus = an,
 	TryActivate = ax,
 }
-end a.cB=function()local ac=a.cache.cB if not ac then ac={c=aa()}a.cache.cB=ac end return ac.c end end do local function aa()
+end a.cy=function()local ac=a.cache.cy if not ac then ac={c=aa()}a.cache.cy=ac end return ac.c end end do local function aa()
 const ac = a.i()
 const ad = a.f()
 const ae = a.m()
-const af = a.cB()
+const af = a.cy()
 
 const ag = {
 	summary = "anomaly_status_summary",
@@ -54166,13 +53781,13 @@ ae.Add("anomalies_status", function()
 end)
 
 return true
-end a.cC=function()local ac=a.cache.cC if not ac then ac={c=aa()}a.cache.cC=ac end return ac.c end end do local function aa()
+end a.cz=function()local ac=a.cache.cz if not ac then ac={c=aa()}a.cache.cz=ac end return ac.c end end do local function aa()
 const ac = a.l()
 const ad = a.i()
 const ae = a.f()
 
-const af = a.cB()
-a.cC()
+const af = a.cy()
+a.cz()
 
 ac.Add("anomalies", function(ag)
 	return af.Run(ag)
@@ -54184,6 +53799,402 @@ end
 
 ag()
 ad.OnChange("anomalies_enabled", ag)
+return nil
+end a.cA=function()local ac=a.cache.cA if not ac then ac={c=aa()}a.cache.cA=ac end return ac.c end end do local function aa()
+
+return nil
+end a.cB=function()local ac=a.cache.cB if not ac then ac={c=aa()}a.cache.cB=ac end return ac.c end end do local function aa()a.b()
+
+const ad = a.i().Values
+
+const ae = a.f()
+const af = ae.Context
+
+const ag = a.a()
+const ah = ag.WaitWhile
+const ai = game:GetService"ReplicatedStorage"
+const aj = ai.Gui.MemoryMatchGui.MemoryMatchGuiTile
+
+const ak = a.d()
+const al = a.c()
+
+task.spawn(function()
+	const am = require(ai.MemoryMatchManager)
+	setthreadidentity(2)
+	am.InitListeners()
+end)
+
+const am = {
+	Basic = "Memory Match",
+	BadgeGuild = "Mega Memory Match",
+	Night = "Night Memory Match",
+	["35Zone"] = "Extreme Memory Match",
+	Winter = "Winter Memory Match",
+}
+
+const an = 3
+const ao = 10
+
+const function ap(aq)
+local ar = 0
+	for as in aq do
+		ar += 1
+	end
+	return ar
+end
+
+const function aq(ar)
+const as = ar.Grid.SlotArray
+	const at = ar.MatchedTiles
+	const au = ar.RevealedTiles
+
+const av = ad[`memorymatch_bl_{ar.GameType.Name}`]
+local _=type(av) == "table"
+
+const aw = ar.LastSelectedIndex
+	if aw and not at[aw] then
+		const ax = au[aw]
+
+if ax and not av[ax] then
+			for ay, az in as do
+				if ay ~= aw and not at[ay] and au[ay] == ax and az.Tile.Flipped then
+					return { az }
+				end
+			end
+		end
+	end
+
+for ax, ay in as do
+		if at[ax] then
+			continue
+		end
+
+const az = au[ax]
+		if not az or av[az] then
+			continue
+		end
+
+for aA, aB in as do
+			if ax == aA or at[aA] then
+				continue
+			end
+
+const aC = au[aA]
+			if not aC then
+				continue
+			end
+
+if az == aC then
+				const aD = (table.create(2) )
+
+if ay.Tile.Flipped then
+					table.insert(aD, ay)
+				end
+
+if aB.Tile.Flipped then
+					table.insert(aD, aB)
+				end
+
+if #aD > 0 then
+					return aD
+				end
+			end
+		end
+	end
+
+return nil
+end
+
+const function ar(
+	as,
+	at
+)
+const au = as.Tile.Button
+	if not au:IsA"ImageButton"then
+		const av = ae.Console
+av.Error"Invalid slot button"
+return "error"
+	end
+
+const av = at.Grid
+	const aw = at.Chances
+	const ax = at.LastSelectedIndex
+	const ay = at.RevealedTiles[as.Index]
+
+const az = getconnections(au.Activated)
+	for aA, aB in az do
+		const aC = aB.Function
+		if aC then
+			al(aC, aj)
+		end
+	end
+
+const aA = ah(function()
+		return not af.Cancelled
+			and (not av.InputActive or at.WaitingForResponse)
+			and not at.Finished
+			and av.Alive
+	end, 4)
+
+if af.Cancelled then
+		return "cancelled"
+	end
+
+if
+		not aA
+		or at.Chances == aw
+			and at.LastSelectedIndex == ax
+			and at.RevealedTiles[as.Index] == ay
+			and not at.Finished
+			and av.Alive
+	then
+		return "stalled"
+	end
+
+task.wait(0.15)
+	return "ok"
+end
+
+return function()
+const as = ae.Console
+const at = (debug.getupvalue(ak.MemoryMatchManager, 2) )
+const au = if at then at.Grid else nil
+
+if not at or not au then
+		as.Error"No active memory match game found"
+return false
+	end
+
+as.Status(true, `Doing {am[at.GameType.Name]}: {at.Chances} chances remaining`)
+
+const av = ah(function()
+		return not af.Cancelled
+			and (not au.InputActive or at.WaitingForResponse)
+			and not at.Finished
+			and au.Alive
+	end, 4)
+
+if af.Cancelled or not av or at.Finished or not au.Alive then
+		if not af.Cancelled and not av then
+			as.Error"Memory match timed out waiting for input"
+end
+		return false
+	end
+
+const aw = at.NumTiles
+	const ax = au.SlotArray
+	local ay = 0
+
+local az = at.Chances
+	local aA = ap(at.MatchedTiles)
+	local aB = ap(at.RevealedTiles)
+	local aC = os.clock()
+
+const function aD()
+const aE = at.Chances
+		const aF = ap(at.MatchedTiles)
+		const aG = ap(at.RevealedTiles)
+
+if aE ~= az or aF ~= aA or aG ~= aB then
+			az, aA, aB = aE, aF, aG
+			aC = os.clock()
+			return false
+		end
+
+if os.clock() - aC >= ao then
+			as.Error"Memory match made no progress"
+return true
+		end
+
+return false
+	end
+
+while not af.Cancelled and at.Chances > 0 and au.Alive and not at.Finished do
+		if aD() then
+			return false
+		end
+
+as.Status(true, `Doing {am[at.GameType.Name]}: {at.Chances} chances remaining`)
+		const aE = aq(at)
+
+if aE then
+			for aF, aG in aE do
+				const aH = ar(aG, at)
+
+if aH == "cancelled" or aH == "error" then
+					return false
+				end
+
+if aD() then
+					return false
+				end
+
+if aH == "stalled" then
+					ay += 1
+					if ay >= an then
+						as.Error"Memory match stalled"
+return false
+					end
+					break
+				end
+
+ay = 0
+			end
+		else
+			const aF = at.MatchedTiles
+			const aG = at.RevealedTiles
+			const aH = (table.create(aw) )
+
+for aI = 1, aw do
+				if not aF[aI] and not aG[aI] then
+					table.insert(aH, aI)
+				end
+			end
+
+if #aH == 0 then
+				for aI = 1, aw do
+					if not aF[aI] and ax[aI].Tile.Flipped then
+						table.insert(aH, aI)
+					end
+				end
+			end
+
+if #aH == 0 then
+				break
+			end
+
+const aI = aH[math.random(#aH)]
+			const aJ = ar(ax[aI], at)
+
+if aJ == "cancelled" or aJ == "error" then
+				return false
+			end
+
+if aD() then
+				return false
+			end
+
+if aJ == "stalled" then
+				ay += 1
+				if ay >= an then
+					as.Error"Memory match stalled"
+return false
+				end
+			else
+				ay = 0
+			end
+		end
+	end
+
+if af.Cancelled then
+		return false
+	end
+
+const aE = {}
+	const aF = table.create(#at.MatchedTiles / 2)
+
+for aG in at.MatchedTiles do
+		const aH = at.RevealedTiles[aG]
+		aE[aH] = true
+	end
+
+for aG in aE do
+		table.insert(aF, aG)
+	end
+
+as.Status(true, `{am[at.GameType.Name]} Rewards: {table.concat(aF, ", ")}`)
+	return true
+end
+end a.cC=function()local ac=a.cache.cC if not ac then ac={c=aa()}a.cache.cC=ac end return ac.c end end do local function aa()
+const ac = a.l()
+const ad = a.M()
+
+const ae = a.f()
+const af = ae.Context
+
+const ag = a.a()
+const ah = ag.LocalPlayer
+
+const ai = a.cC()
+const aj = ah.PlayerGui.ScreenGui.MinigameLayer
+
+const ak = ah.PlayerGui.ScreenGui.NPC
+const al = a.g().Run
+
+const am = 15
+local an, ao = 0, 0
+
+ac.Add("menus", function(ap)
+
+if ak.Visible then
+		if os.clock() >= an then
+			ad.Reset()
+			const aq = al()
+
+if af.Cancelled then
+				return false
+			end
+
+task.wait(0.25)
+			if not aq then
+				an = os.clock() + am
+			end
+		end
+	else
+		an = 0
+	end
+
+if aj.Visible then
+		local aq = false
+
+for ar, as in aj:GetChildren() do
+			if not as:IsA"ImageLabel"then
+				continue
+			end
+
+const at = as:FindFirstChild"GuiGrid"
+const au = as:FindFirstChild"ChancesFrame"
+const av = if au then au:FindFirstChild"CountLabel"else nil
+
+if
+				at
+				and av
+				and as.Position.Y.Scale ~= 1
+				and av:IsA"TextLabel"
+and av.Text ~= "0"
+			then
+				for aw, ax in at:GetChildren() do
+					if ax:FindFirstChild"MemoryMatchGuiSlot"then
+						aq = true
+
+if os.clock() >= ao then
+							const ay = ai()
+
+if not ay then
+								if not af.Cancelled then
+									ao = os.clock() + am
+								end
+								break
+							end
+
+return false
+						end
+					end
+				end
+			end
+		end
+
+if not aq then
+			ao = 0
+		end
+	else
+		ao = 0
+	end
+
+return true
+end)
+
+ac.EnabledTasks.menus = true
 return nil
 end a.cD=function()local ac=a.cache.cD if not ac then ac={c=aa()}a.cache.cD=ac end return ac.c end end do local function aa()
 return nil
@@ -54346,7 +54357,7 @@ const ag = a.f()
 const ah = ag.Context
 const ai = a.d()
 const aj = a.q()
-const ak = a.cw()
+const ak = a.ct()
 const al = a.ba()
 .Run
 const am = a.cI()
@@ -55140,7 +55151,7 @@ const am = a.d()
 const an = a.F().Items
 const ao = a.q()
 const ap = a.aD().Farm
-const aq = a.cz()
+const aq = a.cw()
 const ar = a.cK()
 const as = a.cM()
 const at = a.cN()
@@ -55460,7 +55471,7 @@ const aj = ah.LocalPlayer
 const ak = a.F().Items
 const al = a.q()
 const am = a.aD().Farm
-const an = a.cz()
+const an = a.cw()
 const ao = a.cU().WaitForMondo
 const ap = a.e()
 
@@ -56359,7 +56370,7 @@ const aj = ah.LocalPlayer
 const ak = a.d()
 const al = a.q()
 const am = a.aD().Farm
-const an = a.cz()
+const an = a.cw()
 const ao = a.c0()
 const ap = a.c2()
 const aq = a.M()
@@ -57521,7 +57532,7 @@ const aj = a.F().Items
 const ak = a.q()
 const al = a.M()
 const am = a.cK()
-const an = a.cw()
+const an = a.ct()
 const ao = a.aB().FarmParticle
 const ap = a.ba()
 .Run
@@ -57746,8 +57757,8 @@ const ai = a.aA().GetPath
 const aj = a.ag()
 
 const ak = a.d()
-const al = a.cw()
-const am = a.cv()
+const al = a.ct()
+const am = a.cs()
 
 local an, ao = 0, 0
 local ap
@@ -58356,7 +58367,7 @@ const af = a.f()
 const ag = af.Context
 const ah = a.d()
 const ai = a.F().Items
-const aj = a.cw()
+const aj = a.ct()
 const ak = a.cM()
 const al = a.a()
 .LocalPlayer
@@ -59508,10 +59519,10 @@ const ah = a.ag()
 const ai = a.q().Find
 const aj = a.aB().Move
 
-const ak = a.cy()
+const ak = a.cv()
 const al = a.ba()
 .Run
-const am = a.cx().Equip
+const am = a.cu().Equip
 
 const an = a.f()
 const ao = an.Context
@@ -59824,14 +59835,14 @@ aq(function()
 		return not ao.Cancelled
 	end, 5)
 
-return not ao.Cancelled
+return false
 end, { "ComboField", "NoField", "SkipConvert" })
 
 ad.EnabledTasks.convert = true
 return nil
 end a.dH=function()local ac=a.cache.dH if not ac then ac={c=aa()}a.cache.dH=ac end return ac.c end end do local function aa()
 const ac = a.l()
-const ad = a.cx().Equip
+const ad = a.cu().Equip
 
 const ae = a.f()
 const af = a.i()
@@ -63227,8 +63238,8 @@ a.ch()
 a.ci()
 a.cl()
 a.cp()
-a.cq()
-a.cs()
+a.cA()
+a.cB()
 a.cD()
 a.cE()
 a.cF()

@@ -1,8 +1,8 @@
 return {
 	main = {
+		"anomalies",
 		"graph_status",
 		"menus",
-		"anomalies",
 		"rbc",
 		"hive",
 		"amulet",
