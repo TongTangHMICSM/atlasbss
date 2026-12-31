@@ -11,9 +11,9 @@ require("@s/startup/18.amulets")
 require("@s/startup/29.honey_graph")
 
 -- main
+require("@s/tasks/main/anomalies")
 require("@s/tasks/main/graph_status")
 require("@s/tasks/main/menus")
-require("@s/tasks/main/anomalies")
 require("@s/tasks/main/rbc")
 require("@s/tasks/main/hive")
 require("@s/tasks/main/amulet")
@@ -95,9 +95,9 @@ require("@s/tasks/farm/flower")
 require("@s/tasks/apply_priorities")
 
 export type TaskName =
-	"graph_status"
+	"anomalies"
+	| "graph_status"
 	| "menus"
-	| "anomalies"
 	| "rbc"
 	| "hive"
 	| "amulet"
