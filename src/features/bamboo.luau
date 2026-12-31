@@ -12,6 +12,7 @@ const state = {
 	seen_token = false,
 	last_seen = 0,
 	claimed = false,
+	round_claimed = false,
 }
 
 const function HasToken(): boolean
@@ -35,6 +36,7 @@ const function on_event(data: any)
 		state.seen_token = HasToken()
 		state.last_seen = if state.seen_token then now else 0
 		state.claimed = state.status == "Claimed"
+		state.round_claimed = state.claimed
 	elseif action == "State" then
 		if type(data.TokenUp) == "boolean" then
 			state.token_up = data.TokenUp
@@ -44,6 +46,7 @@ const function on_event(data: any)
 		end
 		if data.Status == "Claimed" then
 			state.claimed = true
+			state.round_claimed = true
 		end
 	elseif action == "End" then
 		state.active = false
@@ -104,6 +107,12 @@ const function IsUnlocked(): boolean
 	return state.active and not state.claimed and state.status == "Unlocked"
 end
 
+--- True if the server reported Claimed during the current/last round.
+--- Persists across End until the next round Start.
+const function WasClaimed(): boolean
+	return state.round_claimed == true
+end
+
 Setup()
 
 return {
@@ -111,4 +120,5 @@ return {
 	TokenLimitReached = TokenLimitReached,
 	HasToken = HasToken,
 	IsUnlocked = IsUnlocked,
+	WasClaimed = WasClaimed,
 }

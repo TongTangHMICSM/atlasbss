@@ -8,6 +8,7 @@ const GatherInterrupt = require("@s/features/gather_interrupt")
 const Field = require("@s/movement/field")
 const Bamboo = require("@s/features/bamboo")
 const InstantConvert = require("@s/features/instant_convert")
+const Loot = require("@s/features/loot")
 
 const Movement = require("@s/movement")
 const Pathfinding = require("@s/movement/pathfinding")
@@ -26,6 +27,8 @@ const RUNE_LIST_INTERVAL = 10
 const RUNE_SCAN_INTERVAL = 2
 const RUNE_START_TIMEOUT = 25
 const RUNE_API_RETRY = 5
+const POST_LOOT_SECONDS = 15
+const POST_LOOT_QUIET = 3
 
 local rune_api: { runes: any, localRunes: any, events: any }?
 local rune_api_checked_at = -math.huge
@@ -41,6 +44,7 @@ const rune_retry: { [any]: number } = {}
 const rune_states: { [string]: string } = {}
 const ready_seen: { [string]: boolean } = {}
 const ignored_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+const looted_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local worker_status = "Idle"
 
 const function optional_require(name: string): (any?, string?)
@@ -1032,6 +1036,22 @@ const function RunAnomalies(context: Types.Context): boolean | string
 	const active_fields, field_name, kind, folder, zone = FindActive()
 	if field_name and kind and folder and zone then
 		const result = Run(context, field_name, kind, folder, zone)
+		if result ~= "farm" then
+			const ended = not same_folder(field_name, kind, folder)
+			const claimed = kind == "BambooMinigame" and Bamboo.WasClaimed()
+			if (ended or claimed) and not looted_folders[folder] then
+				looted_folders[folder] = true
+				const actor = State.Character
+				if actor and State.Character == actor and State.Humanoid.Health > 0 then
+					const console = State.Console
+					if console then
+						console.Log(`Anomaly ended; collecting dropped loot in {field_name}`)
+					end
+					worker_status = "Collecting anomaly loot"
+					Loot(field_name, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true })
+				end
+			end
+		end
 		return if result == "farm" then "farm" else true
 	end
 

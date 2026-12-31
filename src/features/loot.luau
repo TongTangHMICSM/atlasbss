@@ -11,7 +11,7 @@ const Items = require("@s/listeners/state").Items
 const Field = require("@s/movement/field")
 const Farm = require("@s/tasks").Farm
 
-const LOOT_BUCKETS = { "Token", "BuffToken", "TreatToken", "PriorityToken", "PriorityTokenLoot", "TokenLink" }
+const LOOT_BUCKETS = { "Token", "BuffToken", "TreatToken", "PriorityToken", "PriorityTokenLoot", "TokenLink", "ItemToken" }
 
 const function has_loot(field: string): boolean
 	const bucket = (Items.Field :: any)[field]
@@ -25,12 +25,15 @@ const function has_loot(field: string): boolean
 	return false
 end
 
---collects tokens in a field until none are left for `quiet` seconds; false when cancelled or dead
-return function(field: string, max_seconds: number, quiet: number): boolean
+--- Collects dropped loot in a field until none is left for `quiet` seconds.
+--- `options.PrioritizeSwapper` makes a dropped Hive/Slot Swapper item the
+--- highest-priority target. Returns false when cancelled or dead.
+return function(field: string, max_seconds: number, quiet: number, options: { PrioritizeSwapper: boolean? }?): boolean
 	Field.Set(field)
 
 	const start = os.clock()
 	local last_seen = start
+	const prioritize_swapper = options ~= nil and options.PrioritizeSwapper == true
 
 	while os.clock() - start < max_seconds and RunService.Heartbeat:Wait() do
 		--Farm clears the context, so a cancel that came during the wait has to be seen first
@@ -44,15 +47,19 @@ return function(field: string, max_seconds: number, quiet: number): boolean
 			return false
 		end
 
-		Farm({
-			Loot = true,
+		const loot_context = {
+			LootOnly = true,
 			LootTreats = true,
-			IgnorePrio = true,
+			IgnorePrio = not prioritize_swapper,
+			IgnorePrioBuff = true,
+			IgnoreTokenLink = true,
+			PrioritizeSwapper = prioritize_swapper,
 			SkipFlower = true,
 			SkipConvert = true,
 			SkipSprinklers = true,
 			SkipMats = true,
-		})
+		}
+		Farm(loot_context)
 
 		--dying cancels too; the top of the loop waits for the respawn
 		if Context.Cancelled and State.Humanoid.Health > 0 then

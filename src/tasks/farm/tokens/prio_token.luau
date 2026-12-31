@@ -10,6 +10,15 @@ const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
 const TokensIdMap = Items.TokensIdMap
 
+const function is_hive_swapper(info: any): boolean
+	if type(info) ~= "table" or type(info.ItemName) ~= "string" then
+		return false
+	end
+	const lower = string.lower(info.ItemName)
+	return string.find(lower, "swap", 1, true) ~= nil
+		and (string.find(lower, "hive", 1, true) ~= nil or string.find(lower, "slot", 1, true) ~= nil)
+end
+
 Manager.Add("prio_token", function(context)
 	const field_name = State.FieldName
 	const field = if field_name then Bucket[field_name] else nil
@@ -139,6 +148,39 @@ Manager.Add("prio_token", function(context)
 			id = i
 			nearest = pos
 			nearestd = distance
+		end
+	end
+
+	if context.PrioritizeSwapper and context.LootOnly then
+		-- Anomaly reward drops can include a Hive/Slot Swapper item token.
+		-- Always prefer it over stickers/buff/ordinary loot in this field.
+		const bucket_swapper = field.ItemToken
+		local swapper_dist = math.huge
+		for i, pos in bucket_swapper do
+			const info = TokensIdMap[i]
+			if is_hive_swapper(info) then
+				if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then
+					continue
+				end
+				const dx, dz = pos.X - start_pos.X, pos.Z - start_pos.Z
+				const distance = dx * dx + dz * dz
+				if
+					distance >= swapper_dist
+					or context.XFlame and not CheckRange(pos, context.Origin, context.Range)
+					or context.Avoid and Hit(context.Avoid, start_pos, pos)
+				then
+					continue
+				end
+				const token = TokensIdMap[i]
+				if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+					continue
+				end
+				swapper_dist = distance
+				id_bucket = bucket_swapper
+				id = i
+				nearest = pos
+				nearestd = distance
+			end
 		end
 	end
 

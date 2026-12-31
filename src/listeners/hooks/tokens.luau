@@ -29,6 +29,7 @@ for _, icon in BearMorphIcons do
 end
 
 const item_icons: { [string]: boolean? } = {}
+const item_names: { [string]: string } = {}
 const ReplicatedStorage = require("@s/services").ReplicatedStorage
 
 const function add_item_icons(container: Instance?)
@@ -36,10 +37,21 @@ const function add_item_icons(container: Instance?)
 		return
 	end
 	for _, icon in container:GetDescendants() do
+		local texture: string? = nil
 		if icon:IsA("Decal") then
-			item_icons[icon.Texture] = true
+			texture = icon.Texture
 		elseif icon:IsA("ImageLabel") then
-			item_icons[icon.Image] = true
+			texture = icon.Image
+		end
+		if texture then
+			item_icons[texture] = true
+			local item_name = string.gsub(icon.Name, "Icon$", "")
+			if item_name == "" and icon.Parent then
+				item_name = icon.Parent.Name
+			end
+			if item_name ~= "" then
+				item_names[texture] = item_name
+			end
 		end
 	end
 end
@@ -123,6 +135,7 @@ const function on_event(name: string, t: unknown): ...unknown
 				End = os.clock() + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
+				ItemName = item_names[icon],
 			}
 		end
 
