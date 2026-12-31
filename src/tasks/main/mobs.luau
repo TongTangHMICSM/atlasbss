@@ -128,7 +128,8 @@ Manager.Add("mobs", function(context)
 		next_check = 0
 	else
 		--nothing came: farm before trying the next field, or go on when there is a trip for all of them
-		next_check = if StateConfig.errands_stay > 0 then 0 else os.clock() + EMPTY_VISIT_SECONDS
+		const errands_stay = (StateConfig :: any).errands_stay
+		next_check = if type(errands_stay) == "number" and errands_stay > 0 then 0 else os.clock() + EMPTY_VISIT_SECONDS
 	end
 
 	return false

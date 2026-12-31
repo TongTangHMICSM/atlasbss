@@ -55715,7 +55715,8 @@ if l() or ag.Cancelled then
 		aA = 0
 	else
 
-aA = if ae.errands_stay > 0 then 0 else os.clock() + ax
+const m = (ae ).errands_stay
+		aA = if type(m) == "number" and m > 0 then 0 else os.clock() + ax
 	end
 
 	return false
