@@ -13,6 +13,9 @@ const state = {
 	last_seen = 0,
 	claimed = false,
 	round_claimed = false,
+	end_time = nil :: number?,
+	duration = nil :: number?,
+	round_id = 0,
 }
 
 const function HasToken(): boolean
@@ -31,6 +34,17 @@ const function on_event(data: any)
 	if action == "Start" then
 		state.active = true
 		state.started = now
+		state.round_id += 1
+		if type(data.EndTime) == "number" then
+			state.end_time = data.EndTime
+		elseif type(data.Duration) == "number" then
+			state.end_time = workspace:GetServerTimeNow() + data.Duration
+		elseif type(data.TimeLeft) == "number" then
+			state.end_time = workspace:GetServerTimeNow() + data.TimeLeft
+		else
+			state.end_time = nil
+		end
+		state.duration = if type(data.Duration) == "number" then data.Duration else nil
 		state.token_up = if type(data.TokenUp) == "boolean" then data.TokenUp else nil
 		state.status = if type(data.Status) == "string" then data.Status else "Locked"
 		state.seen_token = HasToken()
@@ -51,6 +65,8 @@ const function on_event(data: any)
 	elseif action == "End" then
 		state.active = false
 		state.started = 0
+		state.end_time = nil
+		state.duration = nil
 		state.token_up = nil
 		state.status = nil
 		state.seen_token = false
@@ -113,6 +129,19 @@ const function WasClaimed(): boolean
 	return state.round_claimed == true
 end
 
+--- Monotonic id incremented on every BambooMinigameEvent Start.
+const function RoundId(): number
+	return state.round_id
+end
+
+--- Seconds left in the current minigame round, or nil before Start/EndTime.
+const function TimeLeft(): number?
+	if not state.active or type(state.end_time) ~= "number" then
+		return nil
+	end
+	return math.max(0, state.end_time - workspace:GetServerTimeNow())
+end
+
 Setup()
 
 return {
@@ -121,4 +150,6 @@ return {
 	HasToken = HasToken,
 	IsUnlocked = IsUnlocked,
 	WasClaimed = WasClaimed,
+	RoundId = RoundId,
+	TimeLeft = TimeLeft,
 }

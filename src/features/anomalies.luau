@@ -29,6 +29,7 @@ const RUNE_START_TIMEOUT = 25
 const RUNE_API_RETRY = 5
 const POST_LOOT_SECONDS = 15
 const POST_LOOT_QUIET = 3
+const EMERGENCY_PEAK_SECONDS = 20
 
 local rune_api: { runes: any, localRunes: any, events: any }?
 local rune_api_checked_at = -math.huge
@@ -45,6 +46,9 @@ const rune_states: { [string]: string } = {}
 const ready_seen: { [string]: boolean } = {}
 const ignored_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 const looted_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- Per BambooMinigame folder: current round id, token-collection visited set
+-- and cached shortest covering route.
+const bamboo_climbs: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
 local worker_status = "Idle"
 
 const function optional_require(name: string): (any?, string?)
@@ -606,6 +610,21 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local bamboo_support_y = root.Position.Y
 	local bamboo_jump_for: string? = nil
 	local bamboo_jump_at = 0
+	local climb: any = nil
+	if kind == "BambooMinigame" then
+		const round = Bamboo.RoundId()
+		climb = bamboo_climbs[folder]
+		if not climb or climb.round_id ~= round then
+			climb = {
+				round_id = round,
+				visited = {},
+				touring = false,
+				route = nil,
+				route_index = nil,
+			}
+			bamboo_climbs[folder] = climb
+		end
+	end
 
 	while active() and os.clock() - started < MAX_DURATION do
 		if BackpackFull() then
@@ -643,12 +662,30 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				if support then
 					if support.name ~= bamboo_support_name then
 						bamboo_jump_for = nil
+						if climb.touring and support.name then
+							-- Landing on a grown shoot collects that shoot's token.
+							if climb.route and climb.route_index and climb.route[climb.route_index] == support.name then
+								climb.route_index += 1
+							else
+								climb.route = nil
+								climb.route_index = nil
+							end
+							climb.visited[support.name] = true
+						end
 					end
 					bamboo_support_name = support.name
 					bamboo_support_y = support.position.Y
 				else
 					const humanoid_state = humanoid:GetState()
 					if humanoid_state == Enum.HumanoidStateType.Running or humanoid_state == Enum.HumanoidStateType.Landed then
+						if climb.touring and bamboo_support_name ~= nil then
+							-- Fell off the shoot route; re-plan the covering tour
+							-- from the ground. Landing on already-collected shoots
+							-- again is harmless.
+							climb.visited = {}
+							climb.route = nil
+							climb.route_index = nil
+						end
 						bamboo_jump_for = nil
 						bamboo_support_name = nil
 						bamboo_support_y = root.Position.Y
@@ -673,18 +710,10 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			local growing = #nodes == 0
 			if not growing then
 				for _, node in nodes do
-					if not node.locked and not node.solid then
+					if not node.locked or not node.solid then
 						growing = true
 						break
 					end
-				end
-			end
-			if growing and Bamboo.IsUnlocked() then
-				-- The reward is already reachable through the solid shoots.
-				-- Do not wait for optional still-growing shoots to finish.
-				const ground_y = math.min(root.Position.Y, zone_info.Position.Y + 3)
-				if Plan.bamboo_target(nodes, nil, ground_y) ~= nil then
-					growing = false
 				end
 			end
 			if growing then
@@ -697,6 +726,14 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				end
 				worker_status = `Growing bamboo: farming {field_name}`
 				return "farm"
+			end
+			if not climb.touring then
+				-- Every token-bearing shoot is grown. Start the token tour
+				-- with an empty visited set for this round.
+				climb.touring = true
+				climb.visited = {}
+				climb.route = nil
+				climb.route_index = nil
 			end
 		end
 
@@ -726,7 +763,56 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		end
 		local target, action
 		if kind == "BambooMinigame" then
-			target, action = Plan.bamboo_target(nodes, bamboo_support_name, bamboo_support_y)
+			const time_left = Bamboo.TimeLeft()
+			const emergency = time_left ~= nil and time_left <= EMERGENCY_PEAK_SECONDS
+			if emergency then
+				-- Near the end of the round: give up remaining shoot tokens
+				-- and take the shortest route to the peak token.
+				target, action = Plan.bamboo_target(nodes, bamboo_support_name, bamboo_support_y)
+			else
+				if not climb.route then
+					const route = Plan.bamboo_tour(nodes, climb.visited, bamboo_support_name, bamboo_support_y)
+					if route then
+						climb.route = route
+						climb.route_index = 1
+					end
+				end
+				if climb.route and climb.route_index then
+					const wanted = climb.route[climb.route_index]
+					if wanted then
+						for _, node in ipairs(nodes) do
+							if node.solid and node.name == wanted then
+								target = node.position
+								action = "Jump to Bamboo Shoot"
+								break
+							end
+						end
+					end
+					if not target then
+						climb.route = nil
+						climb.route_index = nil
+					end
+				end
+				if not target and next(climb.visited) ~= nil then
+					-- Current partial tour has no continuation; re-cover from here.
+					climb.visited = {}
+					const route = Plan.bamboo_tour(nodes, climb.visited, bamboo_support_name, bamboo_support_y)
+					if route then
+						climb.route = route
+						climb.route_index = 1
+						for _, node in ipairs(nodes) do
+							if node.solid and node.name == route[1] then
+								target = node.position
+								action = "Jump to Bamboo Shoot"
+								break
+							end
+						end
+					end
+				end
+				if not target then
+					target, action = Plan.bamboo_target(nodes, bamboo_support_name, bamboo_support_y)
+				end
+			end
 		else
 			target, action = Plan.point(
 				kind,

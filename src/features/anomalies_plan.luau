@@ -23,6 +23,8 @@ export type AnomalyNode = {
 -- player roughly 23-24 studs sideways before landing back on a shoot.
 const BAMBOO_GROUND_RISE = 18.5
 const BAMBOO_JUMP_GAP = 24
+const BAMBOO_SPRING_RISE = 35
+const BAMBOO_DROP = 60
 -- Measured horizontal air-control acceleration during a shoot spring jump
 -- (0 -> ~60 studs/s in about 0.45s). Used to brake before overshooting.
 const BAMBOO_AIR_ACCEL = 135
@@ -368,6 +370,133 @@ const function bamboo_air_direction(position: Vector3, velocity: Vector3, target
 	return nil
 end
 
+--- Shortest covering jump route from the current shoot (or field floor when
+--- `fromName` is nil) through every unvisited non-peak shoot, ending at the
+--- TokenShoot. `visited` is a set of shoot names whose token was collected.
+const function bamboo_tour(
+	nodes: { AnomalyNode },
+	visited: { [string]: boolean? },
+	fromName: string?,
+	fromY: number
+): { string }?
+	const solids: { AnomalyNode } = {}
+	local peak_index: number? = nil
+	for _, node in nodes do
+		if node.solid then
+			table.insert(solids, node)
+			if node.token then
+				peak_index = #solids
+			end
+		end
+	end
+	if not peak_index then
+		return nil
+	end
+
+	local start_index: number? = nil
+	if fromName then
+		for i, node in ipairs(solids) do
+			if node.name == fromName then
+				start_index = i
+				break
+			end
+		end
+	end
+
+	const targets: { AnomalyNode } = {}
+	for i, node in ipairs(solids) do
+		if i ~= peak_index and i ~= start_index and node.name and not visited[node.name] then
+			table.insert(targets, node)
+		end
+	end
+
+	const peak = solids[peak_index]
+	const m = #targets
+	if m == 0 then
+		return { peak.name :: string }
+	end
+
+	const function can_jump(a: AnomalyNode, b: AnomalyNode): boolean
+		const rise = b.position.Y - a.position.Y
+		return rise >= -BAMBOO_DROP and rise <= BAMBOO_SPRING_RISE and gap(a.position, b.position) <= BAMBOO_JUMP_GAP
+	end
+
+	const full = bit32.lshift(1, m) - 1
+	const INF = 1e30
+	const dp = table.create(full + 1)
+	const parent = table.create(full + 1)
+	for mask = 0, full do
+		dp[mask] = table.create(m, INF)
+		parent[mask] = table.create(m, -1)
+	end
+
+	const start_node = if start_index then solids[start_index] else nil
+	for j = 1, m do
+		const target = targets[j]
+		const bit = bit32.lshift(1, j - 1)
+		if start_node then
+			if can_jump(start_node, target) then
+				dp[bit][j] = gap(start_node.position, target.position)
+			end
+		else
+			const rise = target.position.Y - fromY
+			if rise >= -1 and rise <= BAMBOO_GROUND_RISE then
+				dp[bit][j] = 0
+			end
+		end
+	end
+
+	for mask = 1, full do
+		const row = dp[mask]
+		for last = 1, m do
+			const current = row[last]
+			if current < INF then
+				const a = targets[last]
+				for nxt = 1, m do
+					const bit = bit32.lshift(1, nxt - 1)
+					if bit32.band(mask, bit) == 0 then
+						const b = targets[nxt]
+						if can_jump(a, b) then
+							const next_mask = mask + bit
+							const cost = current + gap(a.position, b.position)
+							if cost < dp[next_mask][nxt] then
+								dp[next_mask][nxt] = cost
+								parent[next_mask][nxt] = last
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local best_cost, best_last = INF, nil
+	for last = 1, m do
+		const current = dp[full][last]
+		if current < INF and can_jump(targets[last], peak) then
+			const cost = current + gap(targets[last].position, peak.position)
+			if cost < best_cost then
+				best_cost, best_last = cost, last
+			end
+		end
+	end
+	if not best_last then
+		return nil
+	end
+
+	const route: { string } = {}
+	local mask = full
+	local current = best_last
+	while current ~= -1 do
+		table.insert(route, 1, targets[current].name :: string)
+		const previous = parent[mask][current]
+		mask -= bit32.lshift(1, current - 1)
+		current = previous
+	end
+	table.insert(route, peak.name :: string)
+	return route
+end
+
 const function path_clear(
 	field: FieldZone,
 	from: Vector3,
@@ -414,6 +543,7 @@ return {
 	point = point,
 	bamboo_target = bamboo_target,
 	bamboo_air_direction = bamboo_air_direction,
+	bamboo_tour = bamboo_tour,
 	path_clear = path_clear,
 	recover = recover,
 }
