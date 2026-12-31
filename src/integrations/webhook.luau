@@ -194,14 +194,95 @@ const function send(is_test: boolean, quests: string?): (boolean, string?)
 	return Transport.Send(request_fn, StateConfig.webhook_url, HttpService:JSONEncode(payload))
 end
 
+type ReadyNotification = {
+	Field: string,
+	Anomaly: string,
+}
+
+const ready_queue: { ReadyNotification } = {}
+const READY_QUEUE_LIMIT = 6
+
+const function send_ready(item: ReadyNotification): (boolean, string?)
+	const payload = Payload.RuneReady({
+		Player = Player.Name,
+		Field = item.Field,
+		Anomaly = item.Anomaly,
+		Timestamp = DateTime.now():ToIsoDate(),
+		Icon = GetUrl("icon.png"),
+	})
+	return Transport.Send(request_fn, StateConfig.webhook_url, HttpService:JSONEncode(payload))
+end
+
+const function flush_ready()
+	if #ready_queue == 0 or Tasks.Get("webhook_ready") then
+		return
+	end
+	if not State.Active or not StateConfig.webhook or not StateConfig.webhook_ready_runes then
+		table.clear(ready_queue)
+		return
+	end
+	if not Transport.ValidateUrl(StateConfig.webhook_url) then
+		table.clear(ready_queue)
+		return
+	end
+
+	Tasks.Add("webhook_ready", function()
+		while State.Active and StateConfig.webhook and StateConfig.webhook_ready_runes do
+			const item = table.remove(ready_queue, 1)
+			if not item then
+				break
+			end
+
+			const ok, err = send_ready(item)
+			if not ok then
+				const console = State.Console
+				if console then
+					console.Warn("Webhook Rune:", err)
+				end
+				if #ready_queue > 0 then
+					task.wait(1)
+				end
+			end
+		end
+	end)
+end
+
+const function ReadyRefresh()
+	if not StateConfig.webhook or not StateConfig.webhook_ready_runes then
+		table.clear(ready_queue)
+		Tasks.Cancel("webhook_ready")
+	else
+		flush_ready()
+	end
+end
+
+const function OnRuneReady(field: string, anomaly: string)
+	if not State.Active or not StateConfig.webhook or not StateConfig.webhook_ready_runes then
+		return
+	end
+	if not Transport.ValidateUrl(StateConfig.webhook_url) then
+		return
+	end
+
+	table.insert(ready_queue, { Field = field, Anomaly = anomaly })
+	if #ready_queue > READY_QUEUE_LIMIT then
+		table.remove(ready_queue, 1)
+	end
+	flush_ready()
+end
+
 const function Refresh()
 	Tasks.Cancel("webhook")
 
 	if not State.Active or not State.Notify or not StateConfig.webhook then
+		table.clear(ready_queue)
+		Tasks.Cancel("webhook_ready")
 		return
 	end
 
 	if not Transport.ValidateUrl(StateConfig.webhook_url) then
+		table.clear(ready_queue)
+		Tasks.Cancel("webhook_ready")
 		notify("Webhook", "Enter a valid Discord webhook URL.", false)
 		return
 	end
@@ -262,4 +343,6 @@ end
 return {
 	Refresh = Refresh,
 	Test = Test,
+	ReadyRefresh = ReadyRefresh,
+	OnRuneReady = OnRuneReady,
 }

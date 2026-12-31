@@ -119,9 +119,39 @@ const function Graph(data: GraphData)
 	}
 end
 
+type RuneReadyData = {
+	Player: string,
+	Field: string,
+	Anomaly: string,
+	Timestamp: string,
+	Icon: string,
+}
+
+const function RuneReady(data: RuneReadyData)
+	return {
+		username = "Atlas BSS",
+		avatar_url = data.Icon,
+		embeds = {
+			{
+				author = { name = "Atlas BSS", icon_url = data.Icon },
+				title = "Rune Ready to Activate",
+				description = "A rune is ready to activate with your current Hive Combo.",
+				color = 0x57F287,
+				fields = {
+					{ name = "Player", value = data.Player, inline = true },
+					{ name = "Field", value = data.Field, inline = true },
+					{ name = "Anomaly", value = data.Anomaly, inline = true },
+				},
+				timestamp = data.Timestamp,
+			},
+		},
+	}
+end
+
 return {
 	Build = Build,
 	Completed = Completed,
 	Lines = Lines,
 	Graph = Graph,
+	RuneReady = RuneReady,
 }

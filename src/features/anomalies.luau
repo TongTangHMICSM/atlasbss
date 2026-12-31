@@ -12,6 +12,7 @@ const Movement = require("@s/movement")
 const Pathfinding = require("@s/movement/pathfinding")
 const Walk = require("@s/movement/walk")
 const Plan = require("@s/features/anomalies_plan")
+const Webhook = require("@s/integrations/webhook")
 
 const RunService = Services.RunService
 const Player = Services.LocalPlayer
@@ -37,6 +38,7 @@ local last_rune_error = ""
 const rune_entries: { [any]: any } = {}
 const rune_retry: { [any]: number } = {}
 const rune_states: { [string]: string } = {}
+const ready_seen: { [string]: boolean } = {}
 const ignored_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local worker_status = "Idle"
 
@@ -153,6 +155,29 @@ export type ReadyRune = {
 	position: Vector3,
 }
 
+const function observe_ready(ready: { ReadyRune })
+	const current: { [string]: boolean } = {}
+	for _, item in ready do
+		current[item.field] = true
+	end
+
+	for field in ready_seen do
+		if not current[field] then
+			ready_seen[field] = nil
+		end
+	end
+
+	for field in current do
+		if not ready_seen[field] then
+			ready_seen[field] = true
+			const kind = Plan.Folders[field]
+			if kind then
+				Webhook.OnRuneReady(field, Plan.Names[kind] or kind)
+			end
+		end
+	end
+end
+
 const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_throttle: boolean?): { ReadyRune }
 	const api = GetRuneAPI()
 	const out: { ReadyRune } = {}
@@ -267,6 +292,7 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 		end
 		return tostring(a.id) < tostring(b.id)
 	end)
+	observe_ready(out)
 	return out
 end
 
@@ -324,9 +350,18 @@ const function GetStatus(): AnomaliesStatus
 	const api = GetRuneAPI()
 	const ready_fields: { [string]: boolean } = {}
 	const rune_display: { [string]: string } = {}
+	const active_fields: { [string]: boolean } = {}
+	if happenings then
+		for _, kind in Plan.Order do
+			const field_name = Plan.Fields[kind]
+			if field_name and happenings:FindFirstChild(kind) then
+				active_fields[field_name] = true
+			end
+		end
+	end
 
 	if api then
-		const ready_ok, ready = pcall(GetReadyRunes, {}, true)
+		const ready_ok, ready = pcall(GetReadyRunes, active_fields, true)
 		if ready_ok and type(ready) == "table" then
 			for _, item in ready do
 				ready_fields[item.field] = true

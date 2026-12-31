@@ -16,6 +16,9 @@ return UI.Tab("Webhook", "rbxassetid://10723426722", {
 		UI.Switch("Send Planters", "webhook_planters", true),
 		UI.Switch("Send Items", "webhook_items", true),
 		UI.Switch("Send Quest Done", "webhook_quest_done", false),
+		UI.Switch("Send Ready Runes", "webhook_ready_runes", true, {
+			Tooltip = "Notify when a rune is ready to activate with your current Hive Combo.",
+		}),
 		UI.Switch("Send Stickers", "webhook_stickers", false),
 		UI.Switch("Send Beequips", "webhook_beequips", false),
 		UI.Switch("Send Digital Bee Drives", "webhook_drives", true),
