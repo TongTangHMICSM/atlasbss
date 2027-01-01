@@ -243,18 +243,17 @@ const function refresh(now: number)
 	end
 end
 
-const function field_work(field: string, now: number): (number, number)
+--- Pending chased flowers and live reward tokens in a field. These must be
+--- finished before following the swarm away, because they are already earned.
+const function reward_work(field: string, now: number): number
 	local count = 0
-	local freshest = 0
 	for _, trace in traces do
-		if trace.field == field then
-			if trace.active and trace.state == "landing" then
-				count += 1
-				freshest = math.max(freshest, trace.first_seen)
-			elseif trace.state == "chased" and (trace.reward_id ~= nil or now - (trace.chased_at or 0) <= REWARD_WAIT) then
-				count += 1
-				freshest = math.max(freshest, trace.chased_at or trace.first_seen)
-			end
+		if
+			trace.field == field
+			and trace.state == "chased"
+			and (trace.reward_id ~= nil or now - (trace.chased_at or 0) <= REWARD_WAIT)
+		then
+			count += 1
 		end
 	end
 	for _, token in tracked_tokens do
@@ -262,14 +261,75 @@ const function field_work(field: string, now: number): (number, number)
 			count += 1
 		end
 	end
+	return count
+end
+
+const function field_work(field: string, now: number): (number, number)
+	local count = 0
+	local freshest = 0
+	for _, trace in traces do
+		if trace.active and trace.state == "landing" and trace.field == field then
+			count += 1
+			freshest = math.max(freshest, trace.first_seen)
+		end
+	end
+	const reward = reward_work(field, now)
+	count += reward
+	for _, trace in traces do
+		if trace.field == field and trace.state == "chased" then
+			freshest = math.max(freshest, trace.chased_at or trace.first_seen)
+		end
+	end
 	return count, freshest
 end
 
+--- Field occupied by the live firefly swarm. NPCBees.Firefly parts move between
+--- fields in transit, so their current positions lead the selection before
+--- any flower has been landed on or sparked.
+const function live_swarm_field(current: string?): (string?, number, number)
+	const counts: { [string]: number } = {}
+	const npc = workspace:FindFirstChild("NPCBees")
+	if npc then
+		for _, firefly in npc:GetChildren() do
+			if firefly.Name == "Firefly" and firefly:IsA("BasePart") then
+				const field = Field.Find(firefly.Position)
+				if field then
+					counts[field] = (counts[field] or 0) + 1
+				end
+			end
+		end
+	end
+	local best: string? = nil
+	local best_count = 0
+	for field, count in counts do
+		if
+			count > best_count
+			or count == best_count and count > 0 and field == current
+		then
+			best, best_count = field, count
+		end
+	end
+	return best, best_count, counts[current or ""] or 0
+end
+
 --- The firefly field to farm now. Stay only while this field has active work;
---- as soon as the swarm lands in another field, follow those fresh landings.
+--- or while live fireflies occupy it. As soon as the swarm is in another field,
+--- follow it there (after collecting pending sparks from the old field).
 const function Choose(current: string?): string?
 	const now = os.clock()
 	refresh(now)
+
+	const swarm_field = live_swarm_field(current)
+	if swarm_field then
+		if swarm_field == current or not current or not Field.FieldNames[current] then
+			return swarm_field
+		end
+		-- Never abandon an earned spark / reward token left on an old flower.
+		if reward_work(current, now) > 0 then
+			return current
+		end
+		return swarm_field
+	end
 
 	if current and Field.FieldNames[current] then
 		const count = field_work(current, now)
