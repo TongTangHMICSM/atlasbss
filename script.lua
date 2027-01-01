@@ -55196,31 +55196,39 @@ if aF then
 if aU then
 			if ax == "BambooMinigame" and aV == "Jump to Bamboo Shoot" then
 				const aW = aC.AssemblyLinearVelocity.Y
-				const aX = aB:GetState()
-				const aY = aX == Enum.HumanoidStateType.Running
-					or aX == Enum.HumanoidStateType.Landed
+				const aX = aC.AssemblyLinearVelocity
+				const aY = math.sqrt(aX.X * aX.X + aX.Z * aX.Z)
+				const aZ = aB:GetState()
+				const a_ = aZ == Enum.HumanoidStateType.Running
+					or aZ == Enum.HumanoidStateType.Landed
 
-const aZ = if aC.Position.Y > az.Position.Y + 3
-					then aM(aN, aC.Position, 6, -1.5, 9)
+const a0 = if aC.Position.Y > az.Position.Y + 3
+					then aM(aN, aC.Position, 6, -1.5, 2.5)
 					else nil
-				const a_ = if aZ then aZ.name else W
-				const a0 = a_ ~= nil
-				const a1 = math.abs(aW) < 30
+				const a1 = if a0 then a0.name else W
+				const a2 = a1 ~= nil
+				const a3 = math.abs(aW) < 30
 					and (
 						aB.FloorMaterial ~= Enum.Material.Air
-						or (aY and math.abs(aW) < 20)
+						or (a_ and math.abs(aW) < 20)
 					)
-				if a1 and a0 then
+				if a3 and a2 then
 
-_ = a_
-					if Y ~= a_ or aR - Z > 0.08 then
-						g.Jump()
-						aI = aR
-						Y = a_
-						Z = aR
+if aY > 18 then
+
+_ = nil
+						aB:Move(Vector3.new(-aX.X, 0, -aX.Z).Unit, false)
+					else
+						_ = a1
+						if Y ~= a1 or aR - Z > 0.08 then
+							g.Jump()
+							aI = aR
+							Y = a1
+							Z = aR
+						end
+						aB:Move(Vector3.zero, false)
 					end
-					aB:Move(Vector3.zero, false)
-				elseif a1 then
+				elseif a3 then
 					_ = nil
 					if aR - aI > 1.2 then
 						g.Jump()
@@ -55228,15 +55236,10 @@ _ = a_
 					end
 					aB:MoveTo(aU)
 				else
-					if aZ and aW < 40 then
-						_ = aZ.name
-						g.Jump()
-						aI = aR
-					end
-					const a2 = h.bamboo_air_direction(aC.Position, aC.AssemblyLinearVelocity, aU)
-					if a2 then
+					const a4 = h.bamboo_air_direction(aC.Position, aC.AssemblyLinearVelocity, aU)
+					if a4 then
 
-aB:MoveTo(aC.Position + a2 * 10)
+aB:MoveTo(aC.Position + a4 * 10)
 					else
 						aB:Move(Vector3.zero, false)
 					end

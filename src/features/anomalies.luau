@@ -1026,6 +1026,8 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		if target then
 			if kind == "BambooMinigame" and action == "Jump to Bamboo Shoot" then
 				const vertical = root.AssemblyLinearVelocity.Y
+				const velocity = root.AssemblyLinearVelocity
+				const horizontal_speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
 				const humanoid_state = humanoid:GetState()
 				const landed_state = humanoid_state == Enum.HumanoidStateType.Running
 					or humanoid_state == Enum.HumanoidStateType.Landed
@@ -1033,7 +1035,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				-- and fall between two Run iterations; while descending just above a
 				-- shoot keep requesting Jump so its spring fires on contact.
 				const contact_node = if root.Position.Y > zone.Position.Y + 3
-					then bamboo_nearest(nodes, root.Position, 6, -1.5, 9)
+					then bamboo_nearest(nodes, root.Position, 6, -1.5, 2.5)
 					else nil
 				const contact_name = if contact_node then contact_node.name else bamboo_support_name
 				const on_shoot = contact_name ~= nil
@@ -1047,14 +1049,22 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					-- for the launch instead of running straight off the platform.
 					-- Retry quickly: a first Jump on a marginal contact can be lost
 					-- while the character is still settling onto the shoot.
-					bamboo_launch_pending = contact_name
-					if bamboo_jump_for ~= contact_name or now - bamboo_jump_at > 0.08 then
-						Walk.Jump()
-						last_jump = now
-						bamboo_jump_for = contact_name
-						bamboo_jump_at = now
+					if horizontal_speed > 18 then
+						-- Never fire the spring while sliding sideways. Brake first:
+						-- launching with residual tangential velocity can overshoot a
+						-- later shoot and accidentally land on the Peak token.
+						bamboo_launch_pending = nil
+						humanoid:Move(Vector3.new(-velocity.X, 0, -velocity.Z).Unit, false)
+					else
+						bamboo_launch_pending = contact_name
+						if bamboo_jump_for ~= contact_name or now - bamboo_jump_at > 0.08 then
+							Walk.Jump()
+							last_jump = now
+							bamboo_jump_for = contact_name
+							bamboo_jump_at = now
+						end
+						humanoid:Move(Vector3.zero, false)
 					end
-					humanoid:Move(Vector3.zero, false)
 				elseif grounded then
 					bamboo_launch_pending = nil
 					if now - last_jump > 1.2 then
@@ -1063,11 +1073,6 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 					humanoid:MoveTo(target)
 				else
-					if contact_node and vertical < 40 then
-						bamboo_launch_pending = contact_node.name
-						Walk.Jump()
-						last_jump = now
-					end
 					const direction = Plan.bamboo_air_direction(root.Position, root.AssemblyLinearVelocity, target)
 					if direction then
 						-- MoveTo is required for horizontal air control; Move()
