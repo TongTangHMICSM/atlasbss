@@ -670,6 +670,29 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			bamboo_climbs[folder] = climb
 		end
 	end
+	const function bamboo_nearest(
+		nodes: { Plan.AnomalyNode },
+		position: Vector3,
+		max_horizontal: number,
+		min_above: number?,
+		max_above: number?
+	): Plan.AnomalyNode?
+		local best: Plan.AnomalyNode? = nil
+		local best_distance = math.huge
+		for _, node in ipairs(nodes) do
+			if node.solid and node.name then
+				const above = position.Y - node.position.Y
+				if (min_above == nil or above >= min_above) and (max_above == nil or above <= max_above) then
+					const dx, dz = node.position.X - position.X, node.position.Z - position.Z
+					const horizontal = math.sqrt(dx * dx + dz * dz)
+					if horizontal <= max_horizontal and horizontal < best_distance then
+						best, best_distance = node, horizontal
+					end
+				end
+			end
+		end
+		return best
+	end
 
 	while active() and os.clock() - started < MAX_DURATION do
 		if kind == "BambooMinigame" and Bamboo.WasClaimed() then
@@ -760,17 +783,28 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			-- Credit a shoot only when its spring actually fires. Running/Landed
 			-- can flash for one physics frame while sliding past a platform edge;
 			-- that glance must not mark the shoot collected or advance the route.
-			if bamboo_launch_pending ~= nil and root.AssemblyLinearVelocity.Y > 60 then
-				const launched = bamboo_launch_pending
-				bamboo_launch_pending = nil
-				if climb.touring then
-					if climb.route and climb.route_index and climb.route[climb.route_index] == launched then
-						climb.route_index += 1
-					else
-						climb.route = nil
-						climb.route_index = nil
+			-- A normal ground jump peaks around 79 studs/s vertically; a spring
+			-- launch exceeds 100. Use that difference to commit a shoot even when
+			-- the spring fires between controller ticks and the landing support
+			-- was never latched on a separate loop iteration.
+			const launch_vertical = root.AssemblyLinearVelocity.Y
+			if launch_vertical > 100 then
+				local launched = bamboo_launch_pending
+				if launched == nil then
+					const near = bamboo_nearest(nodes, root.Position, 6, -10, 12)
+					launched = near and near.name
+				end
+				if launched ~= nil then
+					bamboo_launch_pending = nil
+					if climb.touring then
+						if climb.route and climb.route_index and climb.route[climb.route_index] == launched then
+							climb.route_index += 1
+						else
+							climb.route = nil
+							climb.route_index = nil
+						end
+						climb.visited[launched] = true
 					end
-					climb.visited[launched] = true
 				end
 			end
 		end
@@ -846,13 +880,19 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		if kind == "BambooMinigame" then
 			const time_left = Bamboo.TimeLeft()
 			const emergency = time_left ~= nil and time_left <= EMERGENCY_PEAK_SECONDS
+			-- Never trust cached shoot state while the character is physically on
+			-- the field floor. This is a second guard at the planning boundary:
+			-- ground jumps are ordinary jumps and can only start from the floor.
+			const on_field_floor = root.Position.Y <= zone.Position.Y + 3
+			const plan_from_name = if on_field_floor then nil else bamboo_support_name
+			const plan_from_y = if on_field_floor then root.Position.Y else bamboo_support_y
 			if emergency then
 				-- Near the end of the round: give up remaining shoot tokens
 				-- and take the shortest route to the peak token.
-				target, action = Plan.bamboo_target(nodes, bamboo_support_name, bamboo_support_y)
+				target, action = Plan.bamboo_target(nodes, plan_from_name, plan_from_y)
 			else
 				if not climb.route then
-					const route = Plan.bamboo_tour(nodes, climb.visited, bamboo_support_name, bamboo_support_y)
+					const route = Plan.bamboo_tour(nodes, climb.visited, plan_from_name, plan_from_y)
 					if route then
 						climb.route = route
 						climb.route_index = 1
@@ -877,7 +917,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				if not target and next(climb.visited) ~= nil then
 					-- Current partial tour has no continuation; re-plan from here
 					-- without discarding shoots whose tokens were already collected.
-					const route = Plan.bamboo_tour(nodes, climb.visited, bamboo_support_name, bamboo_support_y)
+					const route = Plan.bamboo_tour(nodes, climb.visited, plan_from_name, plan_from_y)
 					if route then
 						climb.route = route
 						climb.route_index = 1
@@ -891,7 +931,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 				end
 				if not target then
-					target, action = Plan.bamboo_target(nodes, bamboo_support_name, bamboo_support_y)
+					target, action = Plan.bamboo_target(nodes, plan_from_name, plan_from_y)
 				end
 			end
 		else
@@ -953,10 +993,17 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		if target then
 			if kind == "BambooMinigame" and action == "Jump to Bamboo Shoot" then
 				const vertical = root.AssemblyLinearVelocity.Y
-				const on_shoot = bamboo_support_name ~= nil
 				const humanoid_state = humanoid:GetState()
 				const landed_state = humanoid_state == Enum.HumanoidStateType.Running
 					or humanoid_state == Enum.HumanoidStateType.Landed
+				-- Contact-independent landing aid. A landing can be one physics frame
+				-- and fall between two Run iterations; while descending just above a
+				-- shoot keep requesting Jump so its spring fires on contact.
+				const contact_node = if root.Position.Y > zone.Position.Y + 3
+					then bamboo_nearest(nodes, root.Position, 6, -1.5, 9)
+					else nil
+				const contact_name = if contact_node then contact_node.name else bamboo_support_name
+				const on_shoot = contact_name ~= nil
 				const grounded = math.abs(vertical) < 30
 					and (
 						humanoid.FloorMaterial ~= Enum.Material.Air
@@ -967,21 +1014,27 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					-- for the launch instead of running straight off the platform.
 					-- Retry quickly: a first Jump on a marginal contact can be lost
 					-- while the character is still settling onto the shoot.
-					bamboo_launch_pending = bamboo_support_name
-					if bamboo_jump_for ~= bamboo_support_name or now - bamboo_jump_at > 0.12 then
+					bamboo_launch_pending = contact_name
+					if bamboo_jump_for ~= contact_name or now - bamboo_jump_at > 0.08 then
 						Walk.Jump()
 						last_jump = now
-						bamboo_jump_for = bamboo_support_name
+						bamboo_jump_for = contact_name
 						bamboo_jump_at = now
 					end
 					humanoid:Move(Vector3.zero, false)
 				elseif grounded then
+					bamboo_launch_pending = nil
 					if now - last_jump > 1.2 then
 						Walk.Jump()
 						last_jump = now
 					end
 					humanoid:MoveTo(target)
 				else
+					if contact_node and vertical < 40 then
+						bamboo_launch_pending = contact_node.name
+						Walk.Jump()
+						last_jump = now
+					end
 					const direction = Plan.bamboo_air_direction(root.Position, root.AssemblyLinearVelocity, target)
 					if direction then
 						-- MoveTo is required for horizontal air control; Move()

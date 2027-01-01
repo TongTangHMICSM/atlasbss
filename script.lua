@@ -51997,9 +51997,9 @@ const ad = 24
 const ae = 35
 const af = 60
 
-const ah = 60
+const ag = 135
 
-const ai = {
+const ah = {
 	Folders = {
 		["Bamboo Field"] = "BambooMinigame",
 		["Sunflower Field"] = "SunflowerBeamsAnomaly",
@@ -52021,533 +52021,533 @@ Names = {
 Order = { "BambooMinigame", "SunflowerBeamsAnomaly", "BrambleAnomaly" },
 }
 
+const function ai(aj, ak)
+const al, b = aj.X - ak.X, aj.Z - ak.Z
+	return math.sqrt(al * al + b * b)
+end
+
 const function aj(ak, al)
-const b, c = ak.X - al.X, ak.Z - al.Z
-	return math.sqrt(b * b + c * c)
+const b, c = ak.Size.X * 0.5, ak.Size.Z * 0.5
+	const d = math.min(al, math.max(0, b - 1))
+	const e = math.min(al, math.max(0, c - 1))
+	return b - d, c - e
 end
 
-const function ak(al, b)
-const c, d = al.Size.X * 0.5, al.Size.Z * 0.5
-	const e = math.min(b, math.max(0, c - 1))
-	const f = math.min(b, math.max(0, d - 1))
-	return c - e, d - f
+const function ak(al, b, c)
+const d, e = aj(al, c or 2)
+	return math.abs(b.X - al.Position.X) <= d and math.abs(b.Z - al.Position.Z) <= e
 end
 
-const function al(b, c, d)
-const e, f = ak(b, d or 2)
-	return math.abs(c.X - b.Position.X) <= e and math.abs(c.Z - b.Position.Z) <= f
-end
-
-const function b(c, d)
-const e, f = ak(c, 2)
+const function al(b, c)
+const d, e = aj(b, 2)
 	return Vector3.new(
-		math.clamp(d.X, c.Position.X - e, c.Position.X + e),
-		c.Position.Y + 3,
-		math.clamp(d.Z, c.Position.Z - f, c.Position.Z + f)
+		math.clamp(c.X, b.Position.X - d, b.Position.X + d),
+		b.Position.Y + 3,
+		math.clamp(c.Z, b.Position.Z - e, b.Position.Z + e)
 	)
 end
 
-const function c(d, e)
-if e == nil or d == nil then
+const function b(c, d)
+if d == nil or c == nil then
 		return false
 	end
-	return d == e or tostring(d) == tostring(e)
+	return c == d or tostring(c) == tostring(d)
 end
 
-const function d(e, f, h)
-for i, j in f do
-		if not c(j.index, h) and j.on and aj(e, j.position) < (j.radius or 13.5) + 3 then
+const function c(d, e, f)
+for h, i in e do
+		if not b(i.index, f) and i.on and ai(d, i.position) < (i.radius or 13.5) + 3 then
 			return false
 		end
 	end
 	return true
 end
 
-const function e(f, h, i)
-const j = b(f, h)
-	local k
-local l
+const function d(e, f, h)
+const i = al(e, f)
+	local j
+local k
 
-const function m(n)
-		const o = b(f, n)
-		if not i(o) then
+const function l(m)
+		const n = al(e, m)
+		if not h(n) then
 			return
 		end
 
-const p, q = o.X - j.X, o.Z - j.Z
-		const r, s = o.X - h.X, o.Z - h.Z
-		const t = p * p + q * q + 0.15 * (r * r + s * s)
+const o, p = n.X - i.X, n.Z - i.Z
+		const q, r = n.X - f.X, n.Z - f.Z
+		const s = o * o + p * p + 0.15 * (q * q + r * r)
 
-if not l or t < l then
-			k, l = o, t
+if not k or s < k then
+			j, k = n, s
 		end
 	end
 
-m(j)
-	if k then
-		return k
+l(i)
+	if j then
+		return j
 	end
 
-for n, o in { 8, 16, 24, 40 } do
-		for p = 0, 15 do
-			const q = p * math.pi / 8
-			m(
+for m, n in { 8, 16, 24, 40 } do
+		for o = 0, 15 do
+			const p = o * math.pi / 8
+			l(
 				Vector3.new(
-					j.X + math.cos(q) * o,
-					j.Y,
-					j.Z + math.sin(q) * o
+					i.X + math.cos(p) * n,
+					i.Y,
+					i.Z + math.sin(p) * n
 				)
 			)
 		end
 	end
 
-for n = 1, 5 do
-		for o = 1, 5 do
-			m(
+for m = 1, 5 do
+		for n = 1, 5 do
+			l(
 				Vector3.new(
-					f.Position.X + f.Size.X * (n / 6 - 0.5),
-					j.Y,
-					f.Position.Z + f.Size.Z * (o / 6 - 0.5)
+					e.Position.X + e.Size.X * (m / 6 - 0.5),
+					i.Y,
+					e.Position.Z + e.Size.Z * (n / 6 - 0.5)
 				)
 			)
 		end
 	end
 
-return k
+return j
 end
 
-const function f(
+const function e(
+	f,
 	h,
 	i,
 	j,
 	k,
 	l,
-	m,
-	n
+	m
 )
-const o = m or function()
+const n = l or function()
 		return true
 	end
 
+local o
 local p
 local q
-local r
 
-const function s(t, u, v)
-		if not al(i, t, 2) or not o(t) then
+const function r(s, t, u)
+		if not ak(h, s, 2) or not n(s) then
 			return
 		end
 
-if not q or u > q then
-			p, q, r = t, u, v
+if not p or t > p then
+			o, p, q = s, t, u
 		end
 	end
 
-if h == "BambooMinigame" then
-		for t, u in k do
-			if not u.locked and not u.solid and u.position.Y <= j.Y + 8 then
-				const v = (u.meter or 0) / math.max(1, u.need or 1)
-				s(
-					Vector3.new(u.position.X, j.Y, u.position.Z),
-					1000 + v * 30 - aj(j, u.position),
+if f == "BambooMinigame" then
+		for s, t in j do
+			if not t.locked and not t.solid and t.position.Y <= i.Y + 8 then
+				const u = (t.meter or 0) / math.max(1, t.need or 1)
+				r(
+					Vector3.new(t.position.X, i.Y, t.position.Z),
+					1000 + u * 30 - ai(i, t.position),
 					"Grow Bamboo Shoot"
 				)
 			end
 		end
 
-if not p then
-			for t, u in k do
-				const v = u.position.Y - j.Y
-				if u.solid and v >= -5 and v <= 26 then
-					s(
-						u.position,
-						v * 5 - aj(j, u.position),
-						if v > 2 then "Jump to Bamboo Shoot" else "Stand on Bamboo Shoot"
+if not o then
+			for s, t in j do
+				const u = t.position.Y - i.Y
+				if t.solid and u >= -5 and u <= 26 then
+					r(
+						t.position,
+						u * 5 - ai(i, t.position),
+						if u > 2 then "Jump to Bamboo Shoot" else "Stand on Bamboo Shoot"
 					)
 				end
 			end
 		end
-	elseif h == "BrambleAnomaly" then
-		const t = i.Position.Y + 3
-		for u, v in k do
-			if v.up then
-				const w = (v.meter or 0) / math.max(1, v.need or 1)
-				const x = if n and v.tenacious then 1000 else 0
-				s(
-					Vector3.new(v.position.X, t, v.position.Z),
-					x + w * 30 - aj(j, v.position),
-					"Gather pollen beside " .. (if v.tenacious then "Tenacious Bramble" else "Bramble")
+	elseif f == "BrambleAnomaly" then
+		const s = h.Position.Y + 3
+		for t, u in j do
+			if u.up then
+				const v = (u.meter or 0) / math.max(1, u.need or 1)
+				const w = if m and u.tenacious then 1000 else 0
+				r(
+					Vector3.new(u.position.X, s, u.position.Z),
+					w + v * 30 - ai(i, u.position),
+					"Gather pollen beside " .. (if u.tenacious then "Tenacious Bramble" else "Bramble")
 				)
 			end
 		end
-	elseif h == "SunflowerBeamsAnomaly" then
-		const function t(u)
-return o(u) and d(u, k, l)
+	elseif f == "SunflowerBeamsAnomaly" then
+		const function s(t)
+return n(t) and c(t, j, k)
 		end
 
-for u, v in k do
-			if c(v.index, l) and v.on then
-				for w = 0, 12 do
-					const x = w * math.pi / 6
-					const y = if w == 0 then 0 else math.max(0, (v.radius or 13.5) - 5)
-					const z = Vector3.new(
-						v.position.X + math.cos(x) * y,
-						i.Position.Y + 3,
-						v.position.Z + math.sin(x) * y
+for t, u in j do
+			if b(u.index, k) and u.on then
+				for v = 0, 12 do
+					const w = v * math.pi / 6
+					const x = if v == 0 then 0 else math.max(0, (u.radius or 13.5) - 5)
+					const y = Vector3.new(
+						u.position.X + math.cos(w) * x,
+						h.Position.Y + 3,
+						u.position.Z + math.sin(w) * x
 					)
-					if t(z) then
-						s(z, 100 - aj(j, z), "Gather in white Sunflower Beam")
+					if s(y) then
+						r(y, 100 - ai(i, y), "Gather in white Sunflower Beam")
 					end
 				end
 			end
 		end
 
-if not p then
-			const u = e(i, j, t)
-			if u then
-				s(u, -100, "Avoid red Sunflower Beams")
+if not o then
+			const t = d(h, i, s)
+			if t then
+				r(t, -100, "Avoid red Sunflower Beams")
 			end
 		end
 	end
 
-return p, r
+return o, q
 end
 
-const function h(
+const function f(
+	h,
 	i,
-	j,
-	k
+	j
 )
-const l= {}
-	local m
-for n, o in i do
-		if o.solid then
-			table.insert(l, o)
-			if o.token then
-				m = #l
+const k= {}
+	local l
+for m, n in h do
+		if n.solid then
+			table.insert(k, n)
+			if n.token then
+				l = #k
 			end
 		end
 	end
-	if #l == 0 then
+	if #k == 0 then
 		return nil, nil
 	end
-	if not m then
-		local n = -math.huge
-		for o, p in ipairs(l) do
-			if p.position.Y > n then
-				m, n = o, p.position.Y
+	if not l then
+		local m = -math.huge
+		for n, o in ipairs(k) do
+			if o.position.Y > m then
+				l, m = n, o.position.Y
 			end
 		end
 	end
 
-local n
-if j then
-		for o, p in ipairs(l) do
-			if p.name == j then
-				n = o
+local m
+if i then
+		for n, o in ipairs(k) do
+			if o.name == i then
+				m = n
 				break
 			end
 		end
 	end
 
-const o= {}
-	const p= {}
-	if n then
-		o[n] = 0
-		table.insert(p, n)
+const n= {}
+	const o= {}
+	if m then
+		n[m] = 0
+		table.insert(o, m)
 	else
-		for q, r in ipairs(l) do
-			const s = r.position.Y - k
-			if s >= -1 and s <= ac then
-				o[q] = 0
-				table.insert(p, q)
+		for p, q in ipairs(k) do
+			const r = q.position.Y - j
+			if r >= -1 and r <= ac then
+				n[p] = 0
+				table.insert(o, p)
 			end
 		end
 	end
 
-local q = false
-	local r = 1
-	while r <= #p do
-		const s = p[r]
-		r += 1
-		if s == m then
-			q = true
+local p = false
+	local q = 1
+	while q <= #o do
+		const r = o[q]
+		q += 1
+		if r == l then
+			p = true
 			break
 		end
-		const t = l[s]
-		for u, v in ipairs(l) do
-			if o[u] == nil then
-				const w = v.position.Y - t.position.Y
-				if w >= -1 and aj(t.position, v.position) <= ad then
-					o[u] = s
-					table.insert(p, u)
+		const s = k[r]
+		for t, u in ipairs(k) do
+			if n[t] == nil then
+				const v = u.position.Y - s.position.Y
+				if v >= -1 and ai(s.position, u.position) <= ad then
+					n[t] = r
+					table.insert(o, t)
 				end
 			end
 		end
 	end
-	if not q then
+	if not p then
 		return nil, nil
 	end
-	if n and m == n then
+	if m and l == m then
 		return nil, "On Token Bamboo Shoot"
 	end
 
-local s = m
-	if n then
-		while o[s] ~= n do
-			s = o[s]
+local r = l
+	if m then
+		while n[r] ~= m do
+			r = n[r]
 		end
 	else
-		while o[s] ~= nil and o[s] ~= 0 do
-			s = o[s]
+		while n[r] ~= nil and n[r] ~= 0 do
+			r = n[r]
 		end
 	end
 
-const t = l[s]
-	return t.position, "Jump to Bamboo Shoot"
+const s = k[r]
+	return s.position, "Jump to Bamboo Shoot"
 end
 
-const function i(j, k, l)
-const m, n = l.X - j.X, l.Z - j.Z
-	const o = math.sqrt(m * m + n * n)
-	const p, q = k.X, k.Z
-	const r = math.sqrt(p * p + q * q)
+const function h(i, j, k)
+const l, m = k.X - i.X, k.Z - i.Z
+	const n = math.sqrt(l * l + m * m)
+	const o, p = j.X, j.Z
+	const q = math.sqrt(o * o + p * p)
 
-if o < 0.35 and r < 1.5 then
+if n < 0.35 and q < 1.5 then
 		return nil
 	end
 
-if o > 0.01 then
-		const s, t = m / o, n / o
-		const u = p * s + q * t
-		const v = if u > 0 then u * u / (2 * ah) else 0
-		if u <= 0 or o > v + 0.15 then
-			return Vector3.new(s, 0, t)
+if n > 0.01 then
+		const r, s = l / n, m / n
+		const t = o * r + p * s
+		const u = if t > 0 then t * t / (2 * ag) else 0
+		if t <= 0 or n > u + 0.15 then
+			return Vector3.new(r, 0, s)
 		end
 	end
 
-if r > 0.5 then
-		return Vector3.new(-p / r, 0, -q / r)
+if q > 0.5 then
+		return Vector3.new(-o / q, 0, -p / q)
 	end
 	return nil
 end
 
-const function j(
+const function i(
+	j,
 	k,
 	l,
-	m,
-	n
+	m
 )
-const o= {}
-	local p
-for q, r in k do
-		if r.solid then
-			if r.token then
-				p = #o + 1
+const n= {}
+	local o
+for p, q in j do
+		if q.solid then
+			if q.token then
+				o = #n + 1
 			end
-			table.insert(o, r)
+			table.insert(n, q)
 		end
 	end
-	if not p then
+	if not o then
 		return nil
 	end
 
-const q = o[p]
-	const r = #o - 1
-	if r == 0 then
-		return { q.name }
+const p = n[o]
+	const q = #n - 1
+	if q == 0 then
+		return { p.name }
 	end
 
-const s= {}
-	for t, u in ipairs(o) do
-		if t ~= p and u.name then
-			table.insert(s, u)
+const r= {}
+	for s, t in ipairs(n) do
+		if s ~= o and t.name then
+			table.insert(r, t)
 		end
 	end
-	const t = #s
-	if t >= 20 then
+	const s = #r
+	if s >= 20 then
 		return nil
 	end
 
-const function u(v, w)
-const x = w.position.Y - v.position.Y
-		return x >= -af and x <= ae and aj(v.position, w.position) <= ad
+const function t(u, v)
+const w = v.position.Y - u.position.Y
+		return w >= -af and w <= ae and ai(u.position, v.position) <= ad
 	end
 
-local v
-local w = false
-	if m then
-		if m == q.name then
-			w = true
+local u
+local v = false
+	if l then
+		if l == p.name then
+			v = true
 		else
-			for x, y in ipairs(s) do
-				if y.name == m then
-					v = x
+			for w, x in ipairs(r) do
+				if x.name == l then
+					u = w
 					break
 				end
 			end
 		end
 	end
 
-local x = 0
-	for y, z in ipairs(s) do
-		if z.name and l[z.name] then
-			x = bit32.bor(x, bit32.lshift(1, y - 1))
+local w = 0
+	for x, y in ipairs(r) do
+		if y.name and k[y.name] then
+			w = bit32.bor(w, bit32.lshift(1, x - 1))
 		end
 	end
-	if v then
-		x = bit32.bor(x, bit32.lshift(1, v - 1))
+	if u then
+		w = bit32.bor(w, bit32.lshift(1, u - 1))
 	end
 
-const y = bit32.lshift(1, t) - 1
-	const z = 1e30
+const x = bit32.lshift(1, s) - 1
+	const y = 1e30
 
-const A = t + 1
-	const B = (y + 1) * A
-	const C = table.create(B, z)
-	const D = table.create(B, -1)
-	const E = x * A + if v then v - 1 else t
-	C[E] = 0
+const z = s + 1
+	const A = (x + 1) * z
+	const B = table.create(A, y)
+	const C = table.create(A, -1)
+	const D = w * z + if u then u - 1 else s
+	B[D] = 0
 
-const F = {}
-	local G = 0
-	const function H(I, J)
-		G += 1
-		F[G] = { id = I, cost = J }
-		local K = G
-		while K > 1 do
-			const L = math.floor(K / 2)
-			if F[L].cost <= F[K].cost then
+const E = {}
+	local F = 0
+	const function G(H, I)
+		F += 1
+		E[F] = { id = H, cost = I }
+		local J = F
+		while J > 1 do
+			const K = math.floor(J / 2)
+			if E[K].cost <= E[J].cost then
 				break
 			end
-			F[L], F[K] = F[K], F[L]
-			K = L
+			E[K], E[J] = E[J], E[K]
+			J = K
 		end
 	end
-	const function I()
-if G == 0 then
+	const function H()
+if F == 0 then
 			return nil
 		end
-		const J = F[1]
-		F[1] = F[G]
-		F[G] = nil
-		G -= 1
-		local K = 1
+		const I = E[1]
+		E[1] = E[F]
+		E[F] = nil
+		F -= 1
+		local J = 1
 		while true do
-			const L = K * 2
-			const M = L + 1
-			local N = K
-			if L <= G and F[L].cost < F[N].cost then
-				N = L
+			const K = J * 2
+			const L = K + 1
+			local M = J
+			if K <= F and E[K].cost < E[M].cost then
+				M = K
 			end
-			if M <= G and F[M].cost < F[N].cost then
-				N = M
+			if L <= F and E[L].cost < E[M].cost then
+				M = L
 			end
-			if N == K then
+			if M == J then
 				break
 			end
-			F[N], F[K] = F[K], F[N]
-			K = N
+			E[M], E[J] = E[J], E[M]
+			J = M
 		end
-		return J
+		return I
 	end
-	H(E, 0)
+	G(D, 0)
 
-local J = z
-	local K
+local I = y
+	local J
 while true do
-		const L = I()
-		if not L or L.cost >= J then
+		const K = H()
+		if not K or K.cost >= I then
 			break
 		end
-		if L.cost == C[L.id] then
-			const M = math.floor(L.id / A)
-			const N = L.id - M * A
-			if M == y and N < t and u(s[N + 1], q) then
-				const O = L.cost + aj(s[N + 1].position, q.position)
-				if O < J then
-					J, K = O, L.id
+		if K.cost == B[K.id] then
+			const L = math.floor(K.id / z)
+			const M = K.id - L * z
+			if L == x and M < s and t(r[M + 1], p) then
+				const N = K.cost + ai(r[M + 1].position, p.position)
+				if N < I then
+					I, J = N, K.id
 				end
 			end
 
-const function O(P, Q)
-local _=s[P + 1]
-				const S = bit32.bor(M, bit32.lshift(1, P))
-				const T = S * A + P
-				const U = L.cost + Q
-				if U < C[T] then
-					C[T] = U
-					D[T] = L.id
-					H(T, U)
+const function N(O, P)
+local _=r[O + 1]
+				const R = bit32.bor(L, bit32.lshift(1, O))
+				const S = R * z + O
+				const T = K.cost + P
+				if T < B[S] then
+					B[S] = T
+					C[S] = K.id
+					G(S, T)
 				end
 			end
 
-for P = 0, t - 1 do
-				const Q = s[P + 1]
-				if N < t then
-					if P ~= N and u(s[N + 1], Q) then
-						O(P, aj(s[N + 1].position, Q.position))
+for O = 0, s - 1 do
+				const P = r[O + 1]
+				if M < s then
+					if O ~= M and t(r[M + 1], P) then
+						N(O, ai(r[M + 1].position, P.position))
 					end
-				elseif w then
-					if u(q, Q) then
-						O(P, aj(q.position, Q.position))
+				elseif v then
+					if t(p, P) then
+						N(O, ai(p.position, P.position))
 					end
 				else
-					const R = Q.position.Y - n
+					const Q = P.position.Y - m
 
-if R >= -1 and R <= ac then
-						O(P, 0)
+if Q >= -1 and Q <= ac then
+						N(O, 0)
 					end
 				end
 			end
 		end
 	end
 
-if not K then
+if not J then
 		return nil
 	end
-	const L= {}
-	local M = K
-	while M ~= E do
-		const N = math.floor(M / A)
-		const O = M - N * A
-		if O < t then
-			table.insert(L, 1, s[O + 1].name )
+	const K= {}
+	local L = J
+	while L ~= D do
+		const M = math.floor(L / z)
+		const N = L - M * z
+		if N < s then
+			table.insert(K, 1, r[N + 1].name )
 		end
-		M = D[M]
+		L = C[L]
 	end
-	table.insert(L, q.name )
-	return L
+	table.insert(K, p.name )
+	return K
 end
 
-const function k(
+const function j(
+	k,
 	l,
 	m,
 	n,
 	o,
-	p,
-	q
+	p
 )
-if not al(l, n, 2) then
+if not ak(k, m, 2) then
 		return false
 	end
 
-const r = q or function()
+const q = p or function()
 		return true
 	end
-	const s = aj(m, n)
-	const t = math.max(1, math.ceil(s / 3))
-	const u = o or {}
-	local v = false
+	const r = ai(l, m)
+	const s = math.max(1, math.ceil(r / 3))
+	const t = n or {}
+	local u = false
 
-for w = 0, t do
-		const x = w / t
-		const y = Vector3.new(m.X + (n.X - m.X) * x, m.Y, m.Z + (n.Z - m.Z) * x)
-		const z = r(y) and d(y, u, p)
+for v = 0, s do
+		const w = v / s
+		const x = Vector3.new(l.X + (m.X - l.X) * w, l.Y, l.Z + (m.Z - l.Z) * w)
+		const y = q(x) and c(x, t, o)
 
-if z then
-			v = true
-		elseif v or w == t then
+if y then
+			u = true
+		elseif u or v == s then
 			return false
 		end
 	end
@@ -52556,19 +52556,19 @@ return true
 end
 
 return {
-	Folders = ai.Folders,
-	Fields = ai.Fields,
-	Names = ai.Names,
-	Order = ai.Order,
+	Folders = ah.Folders,
+	Fields = ah.Fields,
+	Names = ah.Names,
+	Order = ah.Order,
 
-contains = al,
-	clamp = b,
-	point = f,
-	bamboo_target = h,
-	bamboo_air_direction = i,
-	bamboo_tour = j,
-	path_clear = k,
-	recover = e,
+contains = ak,
+	clamp = al,
+	point = e,
+	bamboo_target = f,
+	bamboo_air_direction = h,
+	bamboo_tour = i,
+	path_clear = j,
+	recover = d,
 }
 end a.cx=function()local ac=a.cache.cx if not ac then ac={c=aa()}a.cache.cx=ac end return ac.c end end do local function aa()a.b()
 
@@ -53212,6 +53212,29 @@ if aw == "BambooMinigame" then
 			M[ax] = aI
 		end
 	end
+	const function aJ(
+		aK,
+		aL,
+		aM,
+		aN,
+		aO
+)
+local aP
+local aQ = math.huge
+		for aR, aS in ipairs(aK) do
+			if aS.solid and aS.name then
+				const aT = aL.Y - aS.position.Y
+				if (aN == nil or aT >= aN) and (aO == nil or aT <= aO) then
+					const aU, aV = aS.position.X - aL.X, aS.position.Z - aL.Z
+					const aW = math.sqrt(aU * aU + aV * aV)
+					if aW <= aM and aW < aQ then
+						aP, aQ = aS, aW
+					end
+				end
+			end
+		end
+		return aP
+	end
 
 while aC() and os.clock() - U < n do
 		if aw == "BambooMinigame" and ak.WasClaimed() then
@@ -53229,8 +53252,8 @@ break
 			break
 		end
 
-const aJ, aK = ao(aw, ax)
-		if not aJ then
+const aK, aL = ao(aw, ax)
+		if not aK then
 			break
 		end
 
@@ -53246,36 +53269,36 @@ if aB.Position.Y <= ay.Position.Y + 3 then
 				_ = nil
 				aH = nil
 			end
-			const aL = aA:GetState()
-			const aM = aL == Enum.HumanoidStateType.Running
-				or aL == Enum.HumanoidStateType.Landed
-			const aN = aM
+			const aM = aA:GetState()
+			const aN = aM == Enum.HumanoidStateType.Running
+				or aM == Enum.HumanoidStateType.Landed
+			const aO = aN
 				or (
 					aA.FloorMaterial ~= Enum.Material.Air
-					and aL ~= Enum.HumanoidStateType.Freefall
-					and aL ~= Enum.HumanoidStateType.Jumping
+					and aM ~= Enum.HumanoidStateType.Freefall
+					and aM ~= Enum.HumanoidStateType.Jumping
 				)
-			if aN then
-				local aO
-local aP = math.huge
-				for aQ, aR in ipairs(aJ) do
-					if aR.solid and aR.name and math.abs(aR.position.Y - aB.Position.Y) <= 4 then
-						const aS, aT = aR.position.X - aB.Position.X, aR.position.Z - aB.Position.Z
-						const aU = math.sqrt(aS * aS + aT * aT)
-						if aU <= 5.5 and aU < aP then
-							aO, aP = aR, aU
+			if aO then
+				local aP
+local aQ = math.huge
+				for aR, aS in ipairs(aK) do
+					if aS.solid and aS.name and math.abs(aS.position.Y - aB.Position.Y) <= 4 then
+						const aT, aU = aS.position.X - aB.Position.X, aS.position.Z - aB.Position.Z
+						const aV = math.sqrt(aT * aT + aU * aU)
+						if aV <= 5.5 and aV < aQ then
+							aP, aQ = aS, aV
 						end
 					end
 				end
-				if aO then
-					if aO.name ~= Y then
+				if aP then
+					if aP.name ~= Y then
 						_ = nil
 						aH = nil
 					end
-					Y = aO.name
-					Z = aO.position.Y
+					Y = aP.name
+					Z = aP.position.Y
 				else
-					if aM then
+					if aN then
 						if aI.touring and Y ~= nil then
 
 aI.route = nil
@@ -53289,17 +53312,24 @@ aI.route = nil
 				end
 			end
 
-if aH ~= nil and aB.AssemblyLinearVelocity.Y > 60 then
-				const aO = aH
-				aH = nil
-				if aI.touring then
-					if aI.route and aI.route_index and aI.route[aI.route_index] == aO then
-						aI.route_index += 1
-					else
-						aI.route = nil
-						aI.route_index = nil
+const aP = aB.AssemblyLinearVelocity.Y
+			if aP > 100 then
+				local aQ = aH
+				if aQ == nil then
+					const aR = aJ(aK, aB.Position, 6, -10, 12)
+					aQ = aR and aR.name
+				end
+				if aQ ~= nil then
+					aH = nil
+					if aI.touring then
+						if aI.route and aI.route_index and aI.route[aI.route_index] == aQ then
+							aI.route_index += 1
+						else
+							aI.route = nil
+							aI.route_index = nil
+						end
+						aI.visited[aQ] = true
 					end
-					aI.visited[aO] = true
 				end
 			end
 		end
@@ -53317,16 +53347,16 @@ end
 		end
 
 if aw == "BambooMinigame" then
-			local aL = #aJ == 0
-			if not aL then
-				for aM, aN in aJ do
-					if not aN.locked or not aN.solid then
-						aL = true
+			local aM = #aK == 0
+			if not aM then
+				for aN, aO in aK do
+					if not aO.locked or not aO.solid then
+						aM = true
 						break
 					end
 				end
 			end
-			if aL then
+			if aM then
 				aj.Farm(av)
 				au.SkipConvert = true
 				au.SkipSprinklers = true
@@ -53346,168 +53376,183 @@ aI.touring = true
 			end
 		end
 
-const aL = {
+const aM = {
 			tostring(ax:GetAttribute"Level"),
 			tostring(ax:GetAttribute"RosebudLevel"),
 			tostring(ax:GetAttribute"Meter"),
 			tostring(ax:GetAttribute"Score"),
 		}
-		for aM, aN in aJ do
-			table.insert(aL, `{tostring(aN.meter)}:{tostring(aN.solid)}:{tostring(aN.up)}`)
+		for aN, aO in aK do
+			table.insert(aM, `{tostring(aO.meter)}:{tostring(aO.solid)}:{tostring(aO.up)}`)
 		end
 		if aw == "BambooMinigame" then
-			table.insert(aL, `support:{tostring(Y)}:{tostring(Z)}`)
+			table.insert(aM, `support:{tostring(Y)}:{tostring(Z)}`)
 		end
-		const aM = table.concat(aL, "|")
-		const aN = os.clock()
-		if aM ~= X then
-			X, W = aM, aN
-		elseif aN - W > o then
+		const aN = table.concat(aM, "|")
+		const aO = os.clock()
+		if aN ~= X then
+			X, W = aN, aO
+		elseif aO - W > o then
 			break
 		end
 
-const aO = aB.Position
-		const aP = function()
+const aP = aB.Position
+		const aQ = function()
 			return true
 		end
-		local aQ, aR
+		local aR, aS
 		if aw == "BambooMinigame" then
-			const aS = ak.TimeLeft()
-			const aT = aS ~= nil and aS <= w
-			if aT then
+			const aT = ak.TimeLeft()
+			const aU = aT ~= nil and aT <= w
 
-aQ, aR = i.bamboo_target(aJ, Y, Z)
+const aV = aB.Position.Y <= ay.Position.Y + 3
+			const aW = if aV then nil else Y
+			const aX = if aV then aB.Position.Y else Z
+			if aU then
+
+aR, aS = i.bamboo_target(aK, aW, aX)
 			else
 				if not aI.route then
-					const aU = i.bamboo_tour(aJ, aI.visited, Y, Z)
-					if aU then
-						aI.route = aU
+					const aY = i.bamboo_tour(aK, aI.visited, aW, aX)
+					if aY then
+						aI.route = aY
 						aI.route_index = 1
 					end
 				end
 				if aI.route and aI.route_index then
-					const aU = aI.route[aI.route_index]
-					if aU then
-						for aV, aW in ipairs(aJ) do
-							if aW.solid and aW.name == aU then
-								aQ = aW.position
-								aR = "Jump to Bamboo Shoot"
+					const aY = aI.route[aI.route_index]
+					if aY then
+						for aZ, a_ in ipairs(aK) do
+							if a_.solid and a_.name == aY then
+								aR = a_.position
+								aS = "Jump to Bamboo Shoot"
 								break
 							end
 						end
 					end
-					if not aQ then
+					if not aR then
 						aI.route = nil
 						aI.route_index = nil
 					end
 				end
-				if not aQ and next(aI.visited) ~= nil then
+				if not aR and next(aI.visited) ~= nil then
 
-const aU = i.bamboo_tour(aJ, aI.visited, Y, Z)
-					if aU then
-						aI.route = aU
+const aY = i.bamboo_tour(aK, aI.visited, aW, aX)
+					if aY then
+						aI.route = aY
 						aI.route_index = 1
-						for aV, aW in ipairs(aJ) do
-							if aW.solid and aW.name == aU[1] then
-								aQ = aW.position
-								aR = "Jump to Bamboo Shoot"
+						for aZ, a_ in ipairs(aK) do
+							if a_.solid and a_.name == aY[1] then
+								aR = a_.position
+								aS = "Jump to Bamboo Shoot"
 								break
 							end
 						end
 					end
 				end
-				if not aQ then
-					aQ, aR = i.bamboo_target(aJ, Y, Z)
+				if not aR then
+					aR, aS = i.bamboo_target(aK, aW, aX)
 				end
 			end
 		else
-			aQ, aR = i.point(
+			aR, aS = i.point(
 				aw,
 				aD,
-				aO,
-				aJ,
-				aK,
 				aP,
+				aK,
+				aL,
+				aQ,
 				ad.anomalies_tenacious
 			)
 			if aw == "BrambleAnomaly" then
 
-const aS= {}
-				for aT, aU in ipairs(aJ) do
-					if aU.name then
-						aS[aU.name] = aU.position
+const aT= {}
+				for aU, aV in ipairs(aK) do
+					if aV.name then
+						aT[aV.name] = aV.position
 					end
 				end
-				const aT = al.EvadeDirection(aB.Position, aS)
-				if aT then
-					aQ = Vector3.new(
-						aB.Position.X + aT.X * al.EvadeStep,
+				const aU = al.EvadeDirection(aB.Position, aT)
+				if aU then
+					aR = Vector3.new(
+						aB.Position.X + aU.X * al.EvadeStep,
 						aD.Position.Y + 3,
-						aB.Position.Z + aT.Z * al.EvadeStep
+						aB.Position.Z + aU.Z * al.EvadeStep
 					)
-					aR = "Dodge Bramble attack"
+					aS = "Dodge Bramble attack"
 				else
-					const aU, aV = as(aB.Position)
-					if aU then
-						aQ = Vector3.new(aU.X, aD.Position.Y + 3, aU.Z)
-						aR = `Collecting ability token ({aV})`
+					const aV, aW = as(aB.Position)
+					if aV then
+						aR = Vector3.new(aV.X, aD.Position.Y + 3, aV.Z)
+						aS = `Collecting ability token ({aW})`
 					end
 				end
 			end
 		end
 
 if
-			aQ
+			aR
 			and not i.path_clear(
 				aD,
-				aO,
-				aQ,
-				if aw == "SunflowerBeamsAnomaly" then aJ else nil,
-				aK,
-				aP
+				aP,
+				aR,
+				if aw == "SunflowerBeamsAnomaly" then aK else nil,
+				aL,
+				aQ
 			)
 		then
-			aQ, aR = nil, "Waiting for a clear anomaly path"
+			aR, aS = nil, "Waiting for a clear anomaly path"
 		end
 
 if aE then
-			aE.Status(true, `Anomaly: {aR or `waiting for {aF} targets`}`)
+			aE.Status(true, `Anomaly: {aS or `waiting for {aF} targets`}`)
 		end
-		N = aR or `Waiting for {aF} targets`
+		N = aS or `Waiting for {aF} targets`
 
-if aQ then
-			if aw == "BambooMinigame" and aR == "Jump to Bamboo Shoot" then
-				const aS = aB.AssemblyLinearVelocity.Y
-				const aT = Y ~= nil
+if aR then
+			if aw == "BambooMinigame" and aS == "Jump to Bamboo Shoot" then
+				const aT = aB.AssemblyLinearVelocity.Y
 				const aU = aA:GetState()
 				const aV = aU == Enum.HumanoidStateType.Running
 					or aU == Enum.HumanoidStateType.Landed
-				const aW = math.abs(aS) < 30
+
+const aW = if aB.Position.Y > ay.Position.Y + 3
+					then aJ(aK, aB.Position, 6, -1.5, 9)
+					else nil
+				const aX = if aW then aW.name else Y
+				const aY = aX ~= nil
+				const aZ = math.abs(aT) < 30
 					and (
 						aA.FloorMaterial ~= Enum.Material.Air
-						or (aV and math.abs(aS) < 20)
+						or (aV and math.abs(aT) < 20)
 					)
-				if aW and aT then
+				if aZ and aY then
 
-aH = Y
-					if _ ~= Y or aN - aG > 0.12 then
+aH = aX
+					if _ ~= aX or aO - aG > 0.08 then
 						h.Jump()
-						V = aN
-						_ = Y
-						aG = aN
+						V = aO
+						_ = aX
+						aG = aO
 					end
 					aA:Move(Vector3.zero, false)
-				elseif aW then
-					if aN - V > 1.2 then
+				elseif aZ then
+					aH = nil
+					if aO - V > 1.2 then
 						h.Jump()
-						V = aN
+						V = aO
 					end
-					aA:MoveTo(aQ)
+					aA:MoveTo(aR)
 				else
-					const aX = i.bamboo_air_direction(aB.Position, aB.AssemblyLinearVelocity, aQ)
-					if aX then
+					if aW and aT < 40 then
+						aH = aW.name
+						h.Jump()
+						V = aO
+					end
+					const a_ = i.bamboo_air_direction(aB.Position, aB.AssemblyLinearVelocity, aR)
+					if a_ then
 
-aA:MoveTo(aB.Position + aX * 10)
+aA:MoveTo(aB.Position + a_ * 10)
 					else
 						aA:Move(Vector3.zero, false)
 					end
@@ -53515,14 +53560,14 @@ aA:MoveTo(aB.Position + aX * 10)
 			else
 				if
 					aw == "BambooMinigame"
-					and aR == "Jump to Bamboo Shoot"
+					and aS == "Jump to Bamboo Shoot"
 					and aA.FloorMaterial ~= Enum.Material.Air
-					and aN - V > 1.2
+					and aO - V > 1.2
 				then
 					h.Jump()
-					V = aN
+					V = aO
 				end
-				aA:MoveTo(aQ)
+				aA:MoveTo(aR)
 			end
 		else
 			aA:Move(Vector3.zero, false)
@@ -58863,23 +58908,23 @@ if aL.key ~= "tunnel" and aL.key ~= "coconut" then
 			const aX = RaycastParams.new()
 			aX.FilterType = Enum.RaycastFilterType.Exclude
 			aX.FilterDescendantsInstances = { aM, ae.Character }
-			const b = workspace:FindFirstChild"Monsters"
-if b then
-				table.insert(aX.FilterDescendantsInstances, b)
+			const aY = workspace:FindFirstChild"Monsters"
+if aY then
+				table.insert(aX.FilterDescendantsInstances, aY)
 			end
-			const c = workspace:Raycast(aV, Vector3.new(0, aW + 8, 0), aX)
-			if c then
-				aW = math.max(4, c.Position.Y - aV.Y - 6)
+			const aZ = workspace:Raycast(aV, Vector3.new(0, aW + 8, 0), aX)
+			if aZ then
+				aW = math.max(4, aZ.Position.Y - aV.Y - 6)
 			end
 		end
 
 local aX = aV + Vector3.new(0, aW, 0)
 		if aL.key == "coconut" and aT then
-			const b = aT.Size * 0.5 - Vector3.new(6, 0, 6)
+			const aY = aT.Size * 0.5 - Vector3.new(6, 0, 6)
 			aX = Vector3.new(
-				math.clamp(aV.X, aT.Position.X - b.X, aT.Position.X + b.X),
+				math.clamp(aV.X, aT.Position.X - aY.X, aT.Position.X + aY.X),
 				aV.Y + aW,
-				math.clamp(aV.Z, aT.Position.Z - b.Z, aT.Position.Z + b.Z)
+				math.clamp(aV.Z, aT.Position.Z - aY.Z, aT.Position.Z + aY.Z)
 			)
 		end
 

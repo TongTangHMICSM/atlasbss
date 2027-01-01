@@ -25,13 +25,10 @@ const BAMBOO_GROUND_RISE = 18.5
 const BAMBOO_JUMP_GAP = 24
 const BAMBOO_SPRING_RISE = 35
 const BAMBOO_DROP = 60
--- Measured horizontal air-control acceleration during a shoot spring jump
--- (0 -> ~60 studs/s in about 0.45s). Used to brake before overshooting.
+-- Measured horizontal air-control acceleration during a shoot spring jump.
+-- Keep the measured value: assuming a much weaker brake starts reversing too
+-- early, bounces off the target, and lands moving outward at high speed.
 const BAMBOO_AIR_ACCEL = 135
--- Reversing MoveTo direction has controller latency, so waiting until the
--- measured acceleration alone can stop the player brakes too late. Plan the
--- stop using a conservative effective deceleration to arrive centred and slow.
-const BAMBOO_AIR_BRAKE_ACCEL = 60
 
 const Plan = {
 	Folders = {
@@ -362,7 +359,7 @@ const function bamboo_air_direction(position: Vector3, velocity: Vector3, target
 	if distance > 0.01 then
 		const ux, uz = dx / distance, dz / distance
 		const along = vx * ux + vz * uz
-		const stopping = if along > 0 then along * along / (2 * BAMBOO_AIR_BRAKE_ACCEL) else 0
+		const stopping = if along > 0 then along * along / (2 * BAMBOO_AIR_ACCEL) else 0
 		if along <= 0 or distance > stopping + 0.15 then
 			return Vector3.new(ux, 0, uz)
 		end
