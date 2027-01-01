@@ -695,8 +695,13 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		if kind == "BambooMinigame" then
 			-- Remember which solid shoot the player last stood on. While airborne the
 			-- launch platform stays the reference for the next jump, so the chosen
-			-- target never changes halfway through a jump.
-			if humanoid.FloorMaterial ~= Enum.Material.Air then
+			-- target never changes halfway through a jump. Roblox can briefly report
+			-- Air while the humanoid is already Running/Landed on a shoot, so a
+			-- landed state is also a valid contact signal.
+			const humanoid_state = humanoid:GetState()
+			const landed_state = humanoid_state == Enum.HumanoidStateType.Running
+				or humanoid_state == Enum.HumanoidStateType.Landed
+			if humanoid.FloorMaterial ~= Enum.Material.Air or landed_state then
 				local support: Plan.AnomalyNode? = nil
 				local support_gap = math.huge
 				for _, node in ipairs(nodes) do
@@ -725,13 +730,11 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					bamboo_support_name = support.name
 					bamboo_support_y = support.position.Y
 				else
-					const humanoid_state = humanoid:GetState()
-					if humanoid_state == Enum.HumanoidStateType.Running or humanoid_state == Enum.HumanoidStateType.Landed then
+					if landed_state then
 						if climb.touring and bamboo_support_name ~= nil then
-							-- Fell off the shoot route; re-plan the covering tour
-							-- from the ground. Landing on already-collected shoots
-							-- again is harmless.
-							climb.visited = {}
+							-- Fell off the shoot route. Keep every confirmed landing:
+							-- the tour planner can revisit those shoots as stepping
+							-- stones from the ground while covering what is still left.
 							climb.route = nil
 							climb.route_index = nil
 						end
@@ -843,8 +846,8 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 				end
 				if not target and next(climb.visited) ~= nil then
-					-- Current partial tour has no continuation; re-cover from here.
-					climb.visited = {}
+					-- Current partial tour has no continuation; re-plan from here
+					-- without discarding shoots whose tokens were already collected.
 					const route = Plan.bamboo_tour(nodes, climb.visited, bamboo_support_name, bamboo_support_y)
 					if route then
 						climb.route = route

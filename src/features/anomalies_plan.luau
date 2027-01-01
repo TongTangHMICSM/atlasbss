@@ -373,47 +373,44 @@ end
 --- Shortest covering jump route from the current shoot (or field floor when
 --- `fromName` is nil) through every unvisited non-peak shoot, ending at the
 --- TokenShoot. `visited` is a set of shoot names whose token was collected.
+--- Already-visited shoots may be revisited as stepping stones after a fall.
 const function bamboo_tour(
 	nodes: { AnomalyNode },
 	visited: { [string]: boolean? },
 	fromName: string?,
 	fromY: number
 ): { string }?
-	const solids: { AnomalyNode } = {}
+	const shoots: { AnomalyNode } = {}
 	local peak_index: number? = nil
 	for _, node in nodes do
 		if node.solid then
-			table.insert(solids, node)
 			if node.token then
-				peak_index = #solids
+				peak_index = #shoots + 1
 			end
+			table.insert(shoots, node)
 		end
 	end
 	if not peak_index then
 		return nil
 	end
 
-	local start_index: number? = nil
-	if fromName then
-		for i, node in ipairs(solids) do
-			if node.name == fromName then
-				start_index = i
-				break
-			end
-		end
-	end
-
-	const targets: { AnomalyNode } = {}
-	for i, node in ipairs(solids) do
-		if i ~= peak_index and i ~= start_index and node.name and not visited[node.name] then
-			table.insert(targets, node)
-		end
-	end
-
-	const peak = solids[peak_index]
-	const m = #targets
-	if m == 0 then
+	const peak = shoots[peak_index]
+	const count = #shoots - 1
+	if count == 0 then
 		return { peak.name :: string }
+	end
+
+	-- Non-peak shoots are the nodes that matter for coverage. The peak is only
+	-- entered after every one of them has been collected.
+	const nodes_nonpeak: { AnomalyNode } = {}
+	for i, node in ipairs(shoots) do
+		if i ~= peak_index and node.name then
+			table.insert(nodes_nonpeak, node)
+		end
+	end
+	const n = #nodes_nonpeak
+	if n >= 20 then
+		return nil
 	end
 
 	const function can_jump(a: AnomalyNode, b: AnomalyNode): boolean
@@ -421,77 +418,150 @@ const function bamboo_tour(
 		return rise >= -BAMBOO_DROP and rise <= BAMBOO_SPRING_RISE and gap(a.position, b.position) <= BAMBOO_JUMP_GAP
 	end
 
-	const full = bit32.lshift(1, m) - 1
-	const INF = 1e30
-	const dp = table.create(full + 1)
-	const parent = table.create(full + 1)
-	for mask = 0, full do
-		dp[mask] = table.create(m, INF)
-		parent[mask] = table.create(m, -1)
-	end
-
-	const start_node = if start_index then solids[start_index] else nil
-	for j = 1, m do
-		const target = targets[j]
-		const bit = bit32.lshift(1, j - 1)
-		if start_node then
-			if can_jump(start_node, target) then
-				dp[bit][j] = gap(start_node.position, target.position)
-			end
+	local start_index: number? = nil
+	local start_peak = false
+	if fromName then
+		if fromName == peak.name then
+			start_peak = true
 		else
-			const rise = target.position.Y - fromY
-			if rise >= -1 and rise <= BAMBOO_GROUND_RISE then
-				dp[bit][j] = 0
+			for i, node in ipairs(nodes_nonpeak) do
+				if node.name == fromName then
+					start_index = i
+					break
+				end
 			end
 		end
 	end
 
-	for mask = 1, full do
-		const row = dp[mask]
-		for last = 1, m do
-			const current = row[last]
-			if current < INF then
-				const a = targets[last]
-				for nxt = 1, m do
-					const bit = bit32.lshift(1, nxt - 1)
-					if bit32.band(mask, bit) == 0 then
-						const b = targets[nxt]
-						if can_jump(a, b) then
-							const next_mask = mask + bit
-							const cost = current + gap(a.position, b.position)
-							if cost < dp[next_mask][nxt] then
-								dp[next_mask][nxt] = cost
-								parent[next_mask][nxt] = last
-							end
-						end
+	local collected = 0
+	for i, node in ipairs(nodes_nonpeak) do
+		if node.name and visited[node.name] then
+			collected = bit32.bor(collected, bit32.lshift(1, i - 1))
+		end
+	end
+	if start_index then
+		collected = bit32.bor(collected, bit32.lshift(1, start_index - 1))
+	end
+
+	const full = bit32.lshift(1, n) - 1
+	const INF = 1e30
+	-- State = (collected mask, last shoot). Already-collected shoots are legal
+	-- intermediate stops, so after a fall the remaining high shoots can still be
+	-- reached by climbing through shoots collected before that fall.
+	const stride = n + 1 -- index n is the virtual ground/peak start state
+	const state_count = (full + 1) * stride
+	const dist = table.create(state_count, INF)
+	const parent_state = table.create(state_count, -1)
+	const start_state = collected * stride + if start_index then start_index - 1 else n
+	dist[start_state] = 0
+
+	const heap = {}
+	local heap_size = 0
+	const function heap_push(id: number, cost: number)
+		heap_size += 1
+		heap[heap_size] = { id = id, cost = cost }
+		local i = heap_size
+		while i > 1 do
+			const parent_i = math.floor(i / 2)
+			if heap[parent_i].cost <= heap[i].cost then
+				break
+			end
+			heap[parent_i], heap[i] = heap[i], heap[parent_i]
+			i = parent_i
+		end
+	end
+	const function heap_pop(): any?
+		if heap_size == 0 then
+			return nil
+		end
+		const top = heap[1]
+		heap[1] = heap[heap_size]
+		heap[heap_size] = nil
+		heap_size -= 1
+		local i = 1
+		while true do
+			const left = i * 2
+			const right = left + 1
+			local smallest = i
+			if left <= heap_size and heap[left].cost < heap[smallest].cost then
+				smallest = left
+			end
+			if right <= heap_size and heap[right].cost < heap[smallest].cost then
+				smallest = right
+			end
+			if smallest == i then
+				break
+			end
+			heap[smallest], heap[i] = heap[i], heap[smallest]
+			i = smallest
+		end
+		return top
+	end
+	heap_push(start_state, 0)
+
+	local goal_cost = INF
+	local goal_state: number? = nil
+	while true do
+		const top = heap_pop()
+		if not top or top.cost >= goal_cost then
+			break
+		end
+		if top.cost == dist[top.id] then
+			const mask = math.floor(top.id / stride)
+			const last = top.id - mask * stride
+			if mask == full and last < n and can_jump(nodes_nonpeak[last + 1], peak) then
+				const cost = top.cost + gap(nodes_nonpeak[last + 1].position, peak.position)
+				if cost < goal_cost then
+					goal_cost, goal_state = cost, top.id
+				end
+			end
+
+			const function relax(to: number, edge_cost: number)
+				const target = nodes_nonpeak[to + 1]
+				const next_mask = bit32.bor(mask, bit32.lshift(1, to))
+				const next_id = next_mask * stride + to
+				const next_cost = top.cost + edge_cost
+				if next_cost < dist[next_id] then
+					dist[next_id] = next_cost
+					parent_state[next_id] = top.id
+					heap_push(next_id, next_cost)
+				end
+			end
+
+			for to = 0, n - 1 do
+				const target = nodes_nonpeak[to + 1]
+				if last < n then
+					if to ~= last and can_jump(nodes_nonpeak[last + 1], target) then
+						relax(to, gap(nodes_nonpeak[last + 1].position, target.position))
+					end
+				elseif start_peak then
+					if can_jump(peak, target) then
+						relax(to, gap(peak.position, target.position))
+					end
+				else
+					const rise = target.position.Y - fromY
+					-- From the field floor the first shoot is reached with a normal
+					-- jump; only its height limit applies (not the spring gap limit).
+					if rise >= -1 and rise <= BAMBOO_GROUND_RISE then
+						relax(to, 0)
 					end
 				end
 			end
 		end
 	end
 
-	local best_cost, best_last = INF, nil
-	for last = 1, m do
-		const current = dp[full][last]
-		if current < INF and can_jump(targets[last], peak) then
-			const cost = current + gap(targets[last].position, peak.position)
-			if cost < best_cost then
-				best_cost, best_last = cost, last
-			end
-		end
-	end
-	if not best_last then
+	if not goal_state then
 		return nil
 	end
-
 	const route: { string } = {}
-	local mask = full
-	local current = best_last
-	while current ~= -1 do
-		table.insert(route, 1, targets[current].name :: string)
-		const previous = parent[mask][current]
-		mask -= bit32.lshift(1, current - 1)
-		current = previous
+	local state = goal_state
+	while state ~= start_state do
+		const mask = math.floor(state / stride)
+		const last = state - mask * stride
+		if last < n then
+			table.insert(route, 1, nodes_nonpeak[last + 1].name :: string)
+		end
+		state = parent_state[state]
 	end
 	table.insert(route, peak.name :: string)
 	return route

@@ -52342,37 +52342,31 @@ const n= {}
 	local o
 for p, q in j do
 		if q.solid then
-			table.insert(n, q)
 			if q.token then
-				o = #n
+				o = #n + 1
 			end
+			table.insert(n, q)
 		end
 	end
 	if not o then
 		return nil
 	end
 
-local p
-if l then
-		for q, r in ipairs(n) do
-			if r.name == l then
-				p = q
-				break
-			end
-		end
+const p = n[o]
+	const q = #n - 1
+	if q == 0 then
+		return { p.name }
 	end
 
-const q= {}
-	for r, s in ipairs(n) do
-		if r ~= o and r ~= p and s.name and not k[s.name] then
-			table.insert(q, s)
+const r= {}
+	for s, t in ipairs(n) do
+		if s ~= o and t.name then
+			table.insert(r, t)
 		end
 	end
-
-const r = n[o]
-	const s = #q
-	if s == 0 then
-		return { r.name }
+	const s = #r
+	if s >= 20 then
+		return nil
 	end
 
 const function t(u, v)
@@ -52380,80 +52374,150 @@ const w = v.position.Y - u.position.Y
 		return w >= -af and w <= ae and ai(u.position, v.position) <= ad
 	end
 
-const u = bit32.lshift(1, s) - 1
-	const v = 1e30
-	const w = table.create(u + 1)
-	const x = table.create(u + 1)
-	for y = 0, u do
-		w[y] = table.create(s, v)
-		x[y] = table.create(s, -1)
-	end
-
-const y = if p then n[p] else nil
-	for z = 1, s do
-		const A = q[z]
-		const B = bit32.lshift(1, z - 1)
-		if y then
-			if t(y, A) then
-				w[B][z] = ai(y.position, A.position)
-			end
+local u
+local v = false
+	if l then
+		if l == p.name then
+			v = true
 		else
-			const C = A.position.Y - m
-			if C >= -1 and C <= ac then
-				w[B][z] = 0
+			for w, x in ipairs(r) do
+				if x.name == l then
+					u = w
+					break
+				end
 			end
 		end
 	end
 
-for z = 1, u do
-		const A = w[z]
-		for B = 1, s do
-			const C = A[B]
-			if C < v then
-				const D = q[B]
-				for E = 1, s do
-					const F = bit32.lshift(1, E - 1)
-					if bit32.band(z, F) == 0 then
-						const G = q[E]
-						if t(D, G) then
-							const H = z + F
-							const I = C + ai(D.position, G.position)
-							if I < w[H][E] then
-								w[H][E] = I
-								x[H][E] = B
-							end
-						end
+local w = 0
+	for x, y in ipairs(r) do
+		if y.name and k[y.name] then
+			w = bit32.bor(w, bit32.lshift(1, x - 1))
+		end
+	end
+	if u then
+		w = bit32.bor(w, bit32.lshift(1, u - 1))
+	end
+
+const x = bit32.lshift(1, s) - 1
+	const y = 1e30
+
+const z = s + 1
+	const A = (x + 1) * z
+	const B = table.create(A, y)
+	const C = table.create(A, -1)
+	const D = w * z + if u then u - 1 else s
+	B[D] = 0
+
+const E = {}
+	local F = 0
+	const function G(H, I)
+		F += 1
+		E[F] = { id = H, cost = I }
+		local J = F
+		while J > 1 do
+			const K = math.floor(J / 2)
+			if E[K].cost <= E[J].cost then
+				break
+			end
+			E[K], E[J] = E[J], E[K]
+			J = K
+		end
+	end
+	const function H()
+if F == 0 then
+			return nil
+		end
+		const I = E[1]
+		E[1] = E[F]
+		E[F] = nil
+		F -= 1
+		local J = 1
+		while true do
+			const K = J * 2
+			const L = K + 1
+			local M = J
+			if K <= F and E[K].cost < E[M].cost then
+				M = K
+			end
+			if L <= F and E[L].cost < E[M].cost then
+				M = L
+			end
+			if M == J then
+				break
+			end
+			E[M], E[J] = E[J], E[M]
+			J = M
+		end
+		return I
+	end
+	G(D, 0)
+
+local I = y
+	local J
+while true do
+		const K = H()
+		if not K or K.cost >= I then
+			break
+		end
+		if K.cost == B[K.id] then
+			const L = math.floor(K.id / z)
+			const M = K.id - L * z
+			if L == x and M < s and t(r[M + 1], p) then
+				const N = K.cost + ai(r[M + 1].position, p.position)
+				if N < I then
+					I, J = N, K.id
+				end
+			end
+
+const function N(O, P)
+local _=r[O + 1]
+				const R = bit32.bor(L, bit32.lshift(1, O))
+				const S = R * z + O
+				const T = K.cost + P
+				if T < B[S] then
+					B[S] = T
+					C[S] = K.id
+					G(S, T)
+				end
+			end
+
+for O = 0, s - 1 do
+				const P = r[O + 1]
+				if M < s then
+					if O ~= M and t(r[M + 1], P) then
+						N(O, ai(r[M + 1].position, P.position))
+					end
+				elseif v then
+					if t(p, P) then
+						N(O, ai(p.position, P.position))
+					end
+				else
+					const Q = P.position.Y - m
+
+if Q >= -1 and Q <= ac then
+						N(O, 0)
 					end
 				end
 			end
 		end
 	end
 
-local z, A = v
-for B = 1, s do
-		const C = w[u][B]
-		if C < v and t(q[B], r) then
-			const D = C + ai(q[B].position, r.position)
-			if D < z then
-				z, A = D, B
-			end
-		end
-	end
-	if not A then
+if not J then
 		return nil
 	end
-
-const B= {}
-	local C = u
-	local D = A
-	while D ~= -1 do
-		table.insert(B, 1, q[D].name )
-		const E = x[C][D]
-		C -= bit32.lshift(1, D - 1)
-		D = E
+	const K= {}
+	local L = J
+	while L ~= D do
+		const M = math.floor(L / z)
+		const N = L - M * z
+		if N < s then
+			table.insert(K, 1, r[N + 1].name )
+		end
+		L = C[L]
 	end
-	table.insert(B, r.name )
-	return B
+	table.insert(K, p.name )
+	return K
 end
 
 const function j(
@@ -53171,41 +53235,42 @@ const aI, aJ = ao(aw, ax)
 
 if aw == "BambooMinigame" then
 
-if aA.FloorMaterial ~= Enum.Material.Air then
-				local aK
-local aL = math.huge
-				for aM, aN in ipairs(aI) do
-					if aN.solid and aN.name and math.abs(aN.position.Y - aB.Position.Y) <= 4 then
-						const aO, aP = aN.position.X - aB.Position.X, aN.position.Z - aB.Position.Z
-						const aQ = math.sqrt(aO * aO + aP * aP)
-						if aQ <= 5.5 and aQ < aL then
-							aK, aL = aN, aQ
+const aK = aA:GetState()
+			const aL = aK == Enum.HumanoidStateType.Running
+				or aK == Enum.HumanoidStateType.Landed
+			if aA.FloorMaterial ~= Enum.Material.Air or aL then
+				local aM
+local aN = math.huge
+				for aO, aP in ipairs(aI) do
+					if aP.solid and aP.name and math.abs(aP.position.Y - aB.Position.Y) <= 4 then
+						const aQ, aR = aP.position.X - aB.Position.X, aP.position.Z - aB.Position.Z
+						const aS = math.sqrt(aQ * aQ + aR * aR)
+						if aS <= 5.5 and aS < aN then
+							aM, aN = aP, aS
 						end
 					end
 				end
-				if aK then
-					if aK.name ~= Y then
+				if aM then
+					if aM.name ~= Y then
 						_ = nil
-						if aH.touring and aK.name then
+						if aH.touring and aM.name then
 
-if aH.route and aH.route_index and aH.route[aH.route_index] == aK.name then
+if aH.route and aH.route_index and aH.route[aH.route_index] == aM.name then
 								aH.route_index += 1
 							else
 								aH.route = nil
 								aH.route_index = nil
 							end
-							aH.visited[aK.name] = true
+							aH.visited[aM.name] = true
 						end
 					end
-					Y = aK.name
-					Z = aK.position.Y
+					Y = aM.name
+					Z = aM.position.Y
 				else
-					const aM = aA:GetState()
-					if aM == Enum.HumanoidStateType.Running or aM == Enum.HumanoidStateType.Landed then
+					if aL then
 						if aH.touring and Y ~= nil then
 
-aH.visited = {}
-							aH.route = nil
+aH.route = nil
 							aH.route_index = nil
 						end
 						_ = nil
@@ -53315,8 +53380,7 @@ aP, aQ = i.bamboo_target(aI, Y, Z)
 				end
 				if not aP and next(aH.visited) ~= nil then
 
-aH.visited = {}
-					const aT = i.bamboo_tour(aI, aH.visited, Y, Z)
+const aT = i.bamboo_tour(aI, aH.visited, Y, Z)
 					if aT then
 						aH.route = aT
 						aH.route_index = 1
