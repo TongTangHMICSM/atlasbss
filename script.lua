@@ -2728,13 +2728,14 @@ end
 end a.N=function()local c=a.cache.N if not c then c={c=b()}a.cache.N=c end return c.c end end do local function b()a.b()
 
 const d = a.i().State
-const e = a.M().State
+const e = a.f()
+const f = a.M().State
 
-const f = a.N()
-const g = a.d()
+const g = a.N()
+const h = a.d()
 .GetBuffInfo
 
-const h= {
+const i= {
 	Common = 1,
 	Rare = 2,
 	Epic = 3,
@@ -2742,14 +2743,14 @@ const h= {
 	Mythic = 5,
 }
 
-const i = 75E2
-const function j(k)
+const j = 75E2
+const function k(l)
 if not (d.quest_enabled and d.quest_puffs) then
 		return false
 	end
 
-for l, m in e.Puffshrooms do
-		if not m.Field or m.Field == k then
+for m, n in f.Puffshrooms do
+		if not n.Field or n.Field == l then
 			return true
 		end
 	end
@@ -2757,32 +2758,32 @@ for l, m in e.Puffshrooms do
 return false
 end
 
-const function k()
+const function l()
 if not d.puffs_maintain then
 		return false
 	end
 
-const l, m = g"Puffshroom Blessing"
-return l ~= nil and m == 100 and workspace:GetServerTimeNow() - l < i
-end
-
-const function l(m)
-const n, o = string.match(m, "(%d+):(%d+)")
-	if n and o then
-		return (tonumber(n) or 0) * 60 + (tonumber(o) or 0)
-	end
-
-return tonumber(string.match(m, "(%d+)s")) or 0
+const m, n = h"Puffshroom Blessing"
+return m ~= nil and n == 100 and workspace:GetServerTimeNow() - m < j
 end
 
 const function m(n)
-if d.puffs_priority_fields[n] then
+const o, p = string.match(n, "(%d+):(%d+)")
+	if o and p then
+		return (tonumber(o) or 0) * 60 + (tonumber(p) or 0)
+	end
+
+return tonumber(string.match(n, "(%d+)s")) or 0
+end
+
+const function n(o)
+if d.puffs_priority_fields[o] then
 		return true
 	end
 
 if d.quest_enabled and d.quest_puffs then
-		for o, p in e.Puffshrooms do
-			if p.Field == n then
+		for p, q in f.Puffshrooms do
+			if q.Field == o then
 				return true
 			end
 		end
@@ -2791,27 +2792,75 @@ if d.quest_enabled and d.quest_puffs then
 return false
 end
 
-const function n(o)
-if d.puffs_fields_bl[o] or not f(o) then
+const function o(p)
+if d.puffs_fields_bl[p] or not g(p) then
 		return false
 	end
 
-return d.puffs_enabled and not k() or j(o)
+return d.puffs_enabled and not l() or k(p)
 end
 
-const function o(p)
-return p.Level >= d.puffs_min_lvl
-		and p.Level <= d.puffs_max_lvl
-		and p.Rarity >= (h[d.puffs_min_rarity] or 1)
-		and l(p.TimeLabel.Text) >= d.puffs_min_time
-		and n(p.Field)
+const function p(q)
+if
+		q.Level < d.puffs_min_lvl
+		or q.Level > d.puffs_max_lvl
+		or q.Rarity < (i[d.puffs_min_rarity] or 1)
+		or m(q.TimeLabel.Text) < d.puffs_min_time
+		or not o(q.Field)
+	then
+		return false
+	end
+
+const r = e.Root
+	if r then
+		const s, t = q.Pos.X - r.Position.X, q.Pos.Z - r.Position.Z
+		const u = math.max(1, e.Humanoid.WalkSpeed)
+		const v = math.sqrt(s * s + t * t) / u
+		if m(q.TimeLabel.Text) <= v + 4 then
+			return false
+		end
+	end
+	return true
+end
+
+const function q(r, s)
+if r.Rarity ~= s.Rarity then
+		return r.Rarity > s.Rarity
+	end
+	const t = n(r.Field)
+	const u = n(s.Field)
+	if t ~= u then
+		return t
+	end
+	if d.puffs_high_lvl_priority and r.Level ~= s.Level then
+		return r.Level > s.Level
+	end
+	return false
+end
+
+const function r(s, t)
+if q(s, t) then
+		return true
+	elseif q(t, s) then
+		return false
+	end
+	const u = e.Root
+	if u then
+		const v, w = s.Pos.X - u.Position.X, s.Pos.Z - u.Position.Z
+		const x, y = t.Pos.X - u.Position.X, t.Pos.Z - u.Position.Z
+		return v * v + w * w < x * x + y * y
+	end
+	return false
 end
 
 return {
-	Rarities = h,
-	IsPriorityField = m,
-	IsFieldAllowed = n,
-	IsAllowed = o,
+	Rarities = i,
+	TimeLeft = m,
+	IsPriorityField = n,
+	IsFieldAllowed = o,
+	IsAllowed = p,
+	IsMoreValuable = q,
+	IsBetter = r,
 }
 end a.O=function()local c=a.cache.O if not c then c={c=b()}a.cache.O=c end return c.c end end do local function b()
 const c = a.f()
@@ -2910,7 +2959,7 @@ const D = l.PuffshroomCurrent
 if
 		(
 			C.Name ~= "puffshrooms" and F and F < C.Priority
-			or C.Name == "puffshrooms" and E and A > E.Rarity
+			or C.Name == "puffshrooms" and E and j.IsMoreValuable(B, E)
 		) and j.IsAllowed(B)
 	then
 		l.PuffshroomCurrent = nil
@@ -57802,119 +57851,159 @@ const ai = a.M()const aj = a.O()
 
 const ak = a.q().Set
 const al = a.aF().Farm
+const am = a.aC().FarmParticle
 
-const am = a.F().Items
-const an = am.Puffshroom
-const ao = am.PuffshroomSpore
+const an = a.F().Items
+const ao = an.Puffshroom
+const ap = an.PuffshroomSpore
+const aq = an.TokensIdMap
 
-const function ap(aq)
-const ar = ae.Root.Position
-	const as = aq.X - ar.X
-	const at = aq.Z - ar.Z
-	return as * as + at * at
+const ar = 38
+const as = 4
+const at = 2
+const au = 24
+
+const function av(aw)
+const ax = ae.Root.Position
+	const ay = aw.X - ax.X
+	const az = aw.Z - ax.Z
+	return ay * ay + az * az
 end
 
-const function aq(ar, as)
-if ar.Rarity ~= as.Rarity then
-		return ar.Rarity > as.Rarity
-	end
+const function aw()
+local ax
+	local ay
 
-const at = aj.IsPriorityField(ar.Field)
-	const au = aj.IsPriorityField(as.Field)
-
-if at ~= au then
-		return at
-	end
-
-if ag.puffs_high_lvl_priority and ar.Level ~= as.Level then
-		return ar.Level > as.Level
-	end
-
-return ap(ar.Pos) < ap(as.Pos)
-end
-
-const function ar()
-local as
-	local at
-
-for au, av in an do
-		if aj.IsAllowed(av) and (not at or aq(av, at)) then
-			as = au
-			at = av
+for az, aA in ao do
+		if aj.IsAllowed(aA) and (not ay or aj.IsBetter(aA, ay)) then
+			ax = az
+			ay = aA
 		end
 	end
 
-return as, at
+return ax, ay
 end
 
-const function as()
-local at
-local au
+const function ax()
+local ay
+local az
 
-for av, aw in ao do
-		const ax = ap(av)
+for aA, aB in ap do
+		const aC = av(aA)
 
-if (not au or ax < au) and aj.IsFieldAllowed(aw.Field) then
-			at = aw.Field
-			au = ax
+if (not az or aC < az) and aj.IsFieldAllowed(aB.Field) then
+			ay = aB.Field
+			az = aC
 		end
 	end
 
-return at
+return ay
 end
 
-const function at(au)
-	const av= {
-		Origin = au.Pos,
-		SkipFlower = true,
-
-NoFarm = true,
-		LootOnly = true,
-		IgnorePrioBuff = true,
-		IgnoreTokenLink = true,
-	}
-
-const aw = am.Field[au.Field]
-local ax = os.clock() + 4
-
-while not af.Cancelled and os.clock() < ax and ah.Heartbeat:Wait() do
-		const ay = next(aw.Sticker) ~= nil
-		av.Range = if ay then nil else 25
-
-if ay or next(aw.ItemToken) then
-			ax = os.clock() + 2
+const function ay(az, aA)
+if type(az) ~= "table" then
+		return nil, nil
+	end
+	for aB, aC in { az.Bucket1, az.Bucket2 } do
+		const aD = if aC then aC[aA] else nil
+		if typeof(aD) == "Vector3" then
+			return aD, aC
+		elseif type(aD) == "table" and typeof(aD.Pos) == "Vector3" then
+			return aD.Pos, aC
 		end
+	end
+	return nil, nil
+end
 
-al(av)
+const function az(
+	aA,
+	aB,
+	aC
+)
+const aD = ae.Root
+	const aE = math.max(1, ae.Humanoid.WalkSpeed)
+	const aF = os.clock()
+	local aG
+local aH = math.huge
+
+for aI, aJ in aq do
+		if aI ~= nil and not aC[aI] and type(aJ) == "table" and aJ.End > aF + 0.25 then
+			const aK, aL = ay(aJ, aI)
+			if aK and aL and (aK - aA).Magnitude <= ar then
+				const aM, aN = aK.X - aD.Position.X, aK.Z - aD.Position.Z
+				const aO = aM * aM + aN * aN
+
+if aJ.End - aF - 0.3 >= math.sqrt(aO) / aE and aO < aH then
+					aG = { Id = aI, Bucket = aL, Position = aK }
+					aH = aO
+				end
+			end
+		end
+	end
+	return aG
+end
+
+const function aA(aB)
+	const aC = aB.Pos
+	const aD = aB.Field
+	const aE = os.clock()
+	local aF
+const aG= {}
+
+while not af.Cancelled and os.clock() - aE < au do
+		const aH = az(aC, aD, aG)
+		if aH then
+			const aI = am(aH.Position, 4, aH.Bucket, aH.Id, true)
+			if aI then
+				aG[aH.Id] = true
+				aF = os.clock()
+			else
+
+aG[aH.Id] = true
+				if af.Cancelled then
+					break
+				end
+			end
+		else
+			const aI = os.clock()
+			if aF then
+				if aI - aF >= at then
+					break
+				end
+			elseif aI - aE >= as then
+				break
+			end
+			ah.Heartbeat:Wait()
+		end
 	end
 end
 
-const function au(av, aw)
-	const ax = ae.Console
-ax.Status(nil, `Farming lvl {aw.Level} {string.lower(aw.RarityName)} puffshroom in {aw.Field}`)
-	ak(aw.Field, true)
+const function aB(aC, aD)
+	const aE = ae.Console
+aE.Status(nil, `Farming lvl {aD.Level} {string.lower(aD.RarityName)} puffshroom in {aD.Field}`)
+	ak(aD.Field, true)
 
-const ay= {
-		OneSprinkler = aw.Pos,
-		Origin = aw.Pos,
+const aF= {
+		OneSprinkler = aD.Pos,
+		Origin = aD.Pos,
 		Range = 25,
 	}
 
-while av.Parent and not af.Cancelled and ah.Heartbeat:Wait() do
-		al(ay)
+while aC.Parent and not af.Cancelled and ah.Heartbeat:Wait() do
+		al(aF)
 	end
 
 if af.Cancelled then
 		return
 	end
 
-am.PuffshroomLooting = true
-	at(aw)
-	am.PuffshroomLooting = nil
+an.PuffshroomLooting = true
+	aA(aD)
+	an.PuffshroomLooting = nil
 end
 
 ad.Add("puffshrooms", function()
-	if not next(an) and not next(ao) then
+	if not next(ao) and not next(ap) then
 		ad.EnabledTasks.puffshrooms = nil
 		return true
 	end
@@ -57923,23 +58012,23 @@ if ag.quest_enabled and ag.quest_puffs then
 		ai.Refresh()
 	end
 
-local av = am.PuffshroomCurrent
-	local aw = if av then an[av] else nil
+local aC = an.PuffshroomCurrent
+	local aD = if aC then ao[aC] else nil
 
-if not aw then
-		av, aw = ar()
-		am.PuffshroomCurrent = av
+if not aD then
+		aC, aD = aw()
+		an.PuffshroomCurrent = aC
 	end
 
-if av and aw then
-		au(av, aw)
+if aC and aD then
+		aB(aC, aD)
 		return false
 	end
 
-const ax = as()
+const aE = ax()
 
-if ax then
-		ak(ax, true)
+if aE then
+		ak(aE, true)
 		return "farm"
 	end
 

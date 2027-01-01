@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const StateConfig = require("@s/core/config").State
+const State = require("@s/state")
 const StateQuests = require("@s/features/quests").State
 
 const FieldAvailable = require("@s/features/field_available")
@@ -74,16 +75,66 @@ const function IsFieldAllowed(field: string): boolean
 end
 
 const function IsAllowed(data: Types.Puffshroom): boolean
-	return data.Level >= StateConfig.puffs_min_lvl
-		and data.Level <= StateConfig.puffs_max_lvl
-		and data.Rarity >= (RARITIES[StateConfig.puffs_min_rarity] or 1)
-		and get_time_left(data.TimeLabel.Text) >= StateConfig.puffs_min_time
-		and IsFieldAllowed(data.Field)
+	if
+		data.Level < StateConfig.puffs_min_lvl
+		or data.Level > StateConfig.puffs_max_lvl
+		or data.Rarity < (RARITIES[StateConfig.puffs_min_rarity] or 1)
+		or get_time_left(data.TimeLabel.Text) < StateConfig.puffs_min_time
+		or not IsFieldAllowed(data.Field)
+	then
+		return false
+	end
+	-- Do not commit to a puff that expires while we are still travelling.
+	const root = State.Root
+	if root then
+		const dx, dz = data.Pos.X - root.Position.X, data.Pos.Z - root.Position.Z
+		const speed = math.max(1, State.Humanoid.WalkSpeed)
+		const eta = math.sqrt(dx * dx + dz * dz) / speed
+		if get_time_left(data.TimeLabel.Text) <= eta + 4 then
+			return false
+		end
+	end
+	return true
+end
+
+--- Rarity/priority ordering used both for choosing the next puff and deciding
+--- whether a newly spawned one should pre-empt the current target.
+const function IsMoreValuable(a: Types.Puffshroom, b: Types.Puffshroom): boolean
+	if a.Rarity ~= b.Rarity then
+		return a.Rarity > b.Rarity
+	end
+	const prio_a = IsPriorityField(a.Field)
+	const prio_b = IsPriorityField(b.Field)
+	if prio_a ~= prio_b then
+		return prio_a
+	end
+	if StateConfig.puffs_high_lvl_priority and a.Level ~= b.Level then
+		return a.Level > b.Level
+	end
+	return false
+end
+
+const function IsBetter(a: Types.Puffshroom, b: Types.Puffshroom): boolean
+	if IsMoreValuable(a, b) then
+		return true
+	elseif IsMoreValuable(b, a) then
+		return false
+	end
+	const root = State.Root
+	if root then
+		const ax, az = a.Pos.X - root.Position.X, a.Pos.Z - root.Position.Z
+		const bx, bz = b.Pos.X - root.Position.X, b.Pos.Z - root.Position.Z
+		return ax * ax + az * az < bx * bx + bz * bz
+	end
+	return false
 end
 
 return {
 	Rarities = RARITIES,
+	TimeLeft = get_time_left,
 	IsPriorityField = IsPriorityField,
 	IsFieldAllowed = IsFieldAllowed,
 	IsAllowed = IsAllowed,
+	IsMoreValuable = IsMoreValuable,
+	IsBetter = IsBetter,
 }

@@ -94,7 +94,7 @@ const function added(instance: Instance)
 	if
 		(
 			t1.Name ~= "puffshrooms" and prio and prio < t1.Priority
-			or t1.Name == "puffshrooms" and current_data and rarity > current_data.Rarity
+			or t1.Name == "puffshrooms" and current_data and Puffshrooms.IsMoreValuable(data, current_data)
 		) and Puffshrooms.IsAllowed(data)
 	then
 		Items.PuffshroomCurrent = nil

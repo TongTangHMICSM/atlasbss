@@ -12,10 +12,17 @@ const Puffshrooms = require("@s/features/puffshrooms")
 
 const SetField = require("@s/movement/field").Set
 const Farm = require("@s/tasks").Farm
+const FarmParticle = require("@s/movement").FarmParticle
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Puffshroom
 const Spores = Items.PuffshroomSpore
+const TokensIdMap = Items.TokensIdMap
+
+const PUFF_LOOT_RADIUS = 38
+const LOOT_INITIAL_WAIT = 4
+const LOOT_QUIET = 2
+const LOOT_MAX_SECONDS = 24
 
 const function get_distance(pos: Vector3): number
 	const start_pos = State.Root.Position
@@ -24,31 +31,12 @@ const function get_distance(pos: Vector3): number
 	return dx * dx + dz * dz
 end
 
-const function is_better(a: Types.Puffshroom, b: Types.Puffshroom): boolean
-	if a.Rarity ~= b.Rarity then
-		return a.Rarity > b.Rarity
-	end
-
-	const prio_a = Puffshrooms.IsPriorityField(a.Field)
-	const prio_b = Puffshrooms.IsPriorityField(b.Field)
-
-	if prio_a ~= prio_b then
-		return prio_a
-	end
-
-	if StateConfig.puffs_high_lvl_priority and a.Level ~= b.Level then
-		return a.Level > b.Level
-	end
-
-	return get_distance(a.Pos) < get_distance(b.Pos)
-end
-
 const function get_best_puff(): (Instance?, Types.Puffshroom?)
 	local id
 	local best
 
 	for instance, data in Bucket do
-		if Puffshrooms.IsAllowed(data) and (not best or is_better(data, best)) then
+		if Puffshrooms.IsAllowed(data) and (not best or Puffshrooms.IsBetter(data, best)) then
 			id = instance
 			best = data
 		end
@@ -73,29 +61,88 @@ const function get_spore_field(): string?
 	return field
 end
 
-const function collect_loot(data: Types.Puffshroom)
-	const options: Types.Context = {
-		Origin = data.Pos,
-		SkipFlower = true,
+type LootTarget = { Id: number, Bucket: any, Position: Vector3 }
 
-		NoFarm = true,
-		LootOnly = true,
-		IgnorePrioBuff = true,
-		IgnoreTokenLink = true,
-	}
-
-	const bucket = assert(Items.Field[data.Field])
-	local end_time = os.clock() + 4
-
-	while not Context.Cancelled and os.clock() < end_time and RunService.Heartbeat:Wait() do
-		const sticker_loot = next(bucket.Sticker) ~= nil
-		options.Range = if sticker_loot then nil else 25
-
-		if sticker_loot or next(bucket.ItemToken) then
-			end_time = os.clock() + 2
+const function token_location(info: any, id: number): (Vector3?, any?)
+	if type(info) ~= "table" then
+		return nil, nil
+	end
+	for _, bucket in { info.Bucket1, info.Bucket2 } do
+		const value = if bucket then bucket[id] else nil
+		if typeof(value) == "Vector3" then
+			return value, bucket
+		elseif type(value) == "table" and typeof(value.Pos) == "Vector3" then
+			return value.Pos, bucket
 		end
+	end
+	return nil, nil
+end
 
-		Farm(options)
+const function nearest_puff_loot(
+	origin: Vector3,
+	field: string,
+	claimed: { [number]: boolean }
+): LootTarget?
+	const root = State.Root
+	const speed = math.max(1, State.Humanoid.WalkSpeed)
+	const now = os.clock()
+	local best: LootTarget? = nil
+	local best_distance = math.huge
+
+	for id, info in TokensIdMap do
+		if id ~= nil and not claimed[id] and type(info) == "table" and info.End > now + 0.25 then
+			const position, bucket = token_location(info, id)
+			if position and bucket and (position - origin).Magnitude <= PUFF_LOOT_RADIUS then
+				const dx, dz = position.X - root.Position.X, position.Z - root.Position.Z
+				const distance = dx * dx + dz * dz
+				-- Skip tokens that will expire before we can reach them.
+				if info.End - now - 0.3 >= math.sqrt(distance) / speed and distance < best_distance then
+					best = { Id = id, Bucket = bucket, Position = position }
+					best_distance = distance
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- The puff drops several token categories (berries/items in ItemToken, wax
+-- and buffs in BuffToken, toys in TreatToken, ordinary tokens/money, sticker
+-- tokens, and TokenLinks). Collect every live token around the popped puff
+-- directly and nearest-first instead of running a broad farm loop for four
+-- seconds and hoping the generic tasks happen to finish the loot.
+const function collect_loot(data: Types.Puffshroom)
+	const origin = data.Pos
+	const field = data.Field
+	const started = os.clock()
+	local last_seen: number? = nil
+	const claimed: { [number]: boolean } = {}
+
+	while not Context.Cancelled and os.clock() - started < LOOT_MAX_SECONDS do
+		const target = nearest_puff_loot(origin, field, claimed)
+		if target then
+			const collected = FarmParticle(target.Position, 4, target.Bucket, target.Id, true)
+			if collected then
+				claimed[target.Id] = true
+				last_seen = os.clock()
+			else
+				-- Unreachable token: do not retry it forever while other drops exist.
+				claimed[target.Id] = true
+				if Context.Cancelled then
+					break
+				end
+			end
+		else
+			const now = os.clock()
+			if last_seen then
+				if now - last_seen >= LOOT_QUIET then
+					break
+				end
+			elseif now - started >= LOOT_INITIAL_WAIT then
+				break
+			end
+			RunService.Heartbeat:Wait()
+		end
 	end
 end
 
