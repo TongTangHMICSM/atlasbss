@@ -654,6 +654,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local bamboo_support_y = root.Position.Y
 	local bamboo_jump_for: string? = nil
 	local bamboo_jump_at = 0
+	local bamboo_launch_pending: string? = nil
 	local climb: any = nil
 	if kind == "BambooMinigame" then
 		const round = Bamboo.RoundId()
@@ -698,10 +699,29 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			-- target never changes halfway through a jump. Roblox can briefly report
 			-- Air while the humanoid is already Running/Landed on a shoot, so a
 			-- landed state is also a valid contact signal.
+			-- A fall can skip the one-frame Running transition entirely. Detect the
+			-- field floor by height and always discard launch state there; otherwise
+			-- a stale shoot becomes an impossible "from shoot" planning origin.
+			if root.Position.Y <= zone.Position.Y + 3 then
+				if bamboo_support_name ~= nil and climb.touring then
+					climb.route = nil
+					climb.route_index = nil
+				end
+				bamboo_support_name = nil
+				bamboo_support_y = root.Position.Y
+				bamboo_jump_for = nil
+				bamboo_launch_pending = nil
+			end
 			const humanoid_state = humanoid:GetState()
 			const landed_state = humanoid_state == Enum.HumanoidStateType.Running
 				or humanoid_state == Enum.HumanoidStateType.Landed
-			if humanoid.FloorMaterial ~= Enum.Material.Air or landed_state then
+			const contact_state = landed_state
+				or (
+					humanoid.FloorMaterial ~= Enum.Material.Air
+					and humanoid_state ~= Enum.HumanoidStateType.Freefall
+					and humanoid_state ~= Enum.HumanoidStateType.Jumping
+				)
+			if contact_state then
 				local support: Plan.AnomalyNode? = nil
 				local support_gap = math.huge
 				for _, node in ipairs(nodes) do
@@ -716,23 +736,14 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				if support then
 					if support.name ~= bamboo_support_name then
 						bamboo_jump_for = nil
-						if climb.touring and support.name then
-							-- Landing on a grown shoot collects that shoot's token.
-							if climb.route and climb.route_index and climb.route[climb.route_index] == support.name then
-								climb.route_index += 1
-							else
-								climb.route = nil
-								climb.route_index = nil
-							end
-							climb.visited[support.name] = true
-						end
+						bamboo_launch_pending = nil
 					end
 					bamboo_support_name = support.name
 					bamboo_support_y = support.position.Y
 				else
 					if landed_state then
 						if climb.touring and bamboo_support_name ~= nil then
-							-- Fell off the shoot route. Keep every confirmed landing:
+							-- Fell off the shoot route. Keep every confirmed launch:
 							-- the tour planner can revisit those shoots as stepping
 							-- stones from the ground while covering what is still left.
 							climb.route = nil
@@ -741,7 +752,25 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 						bamboo_jump_for = nil
 						bamboo_support_name = nil
 						bamboo_support_y = root.Position.Y
+						bamboo_launch_pending = nil
 					end
+				end
+			end
+
+			-- Credit a shoot only when its spring actually fires. Running/Landed
+			-- can flash for one physics frame while sliding past a platform edge;
+			-- that glance must not mark the shoot collected or advance the route.
+			if bamboo_launch_pending ~= nil and root.AssemblyLinearVelocity.Y > 60 then
+				const launched = bamboo_launch_pending
+				bamboo_launch_pending = nil
+				if climb.touring then
+					if climb.route and climb.route_index and climb.route[climb.route_index] == launched then
+						climb.route_index += 1
+					else
+						climb.route = nil
+						climb.route_index = nil
+					end
+					climb.visited[launched] = true
 				end
 			end
 		end
@@ -925,11 +954,21 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			if kind == "BambooMinigame" and action == "Jump to Bamboo Shoot" then
 				const vertical = root.AssemblyLinearVelocity.Y
 				const on_shoot = bamboo_support_name ~= nil
-				const grounded = humanoid.FloorMaterial ~= Enum.Material.Air and math.abs(vertical) < 30
+				const humanoid_state = humanoid:GetState()
+				const landed_state = humanoid_state == Enum.HumanoidStateType.Running
+					or humanoid_state == Enum.HumanoidStateType.Landed
+				const grounded = math.abs(vertical) < 30
+					and (
+						humanoid.FloorMaterial ~= Enum.Material.Air
+						or (landed_state and math.abs(vertical) < 20)
+					)
 				if grounded and on_shoot then
 					-- Spring jumps need the player standing still on the shoot. Wait
 					-- for the launch instead of running straight off the platform.
-					if bamboo_jump_for ~= bamboo_support_name or now - bamboo_jump_at > 0.35 then
+					-- Retry quickly: a first Jump on a marginal contact can be lost
+					-- while the character is still settling onto the shoot.
+					bamboo_launch_pending = bamboo_support_name
+					if bamboo_jump_for ~= bamboo_support_name or now - bamboo_jump_at > 0.12 then
 						Walk.Jump()
 						last_jump = now
 						bamboo_jump_for = bamboo_support_name
