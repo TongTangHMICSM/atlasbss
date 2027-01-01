@@ -39,6 +39,22 @@ Manager.Add("flower", function(context)
 			return collected
 		end
 
+		-- Prefer the live landed firefly itself. Walking onto its flower
+		-- position collects pollen and makes it rise before Sparkles may be
+		-- exposed as a flower child.
+		const live_firefly = Fireflies.NearestLiveFirefly(field, start_pos)
+		if live_firefly then
+			const reached = FarmParticle(live_firefly, 2.2, nil, nil, nil, nil, true)
+			if reached then
+				-- Dwell on top of the firefly long enough for the pollen pickup
+				-- to register and trigger its rise.
+				State.Humanoid:Move(Vector3.zero, false)
+				task.wait(0.25)
+				Fireflies.MarkLiveFirefly(live_firefly)
+			end
+			return reached
+		end
+
 		const sparkle = Fireflies.NearestSparkle(field, start_pos)
 		if sparkle then
 			Fireflies.MarkSparkle(sparkle)

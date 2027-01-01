@@ -14,6 +14,7 @@ const StateConfig = Config.State
 const Field = require("@s/movement/field")
 const Items = require("@s/listeners/state").Items
 const FlowersToggle = require("@s/listeners/events/flowers")
+const InstantConvert = require("@s/features/instant_convert")
 
 const Lighting = Services.Lighting
 
@@ -24,6 +25,8 @@ const REWARD_RADIUS = 12
 -- Completed traces are removed after this long to keep the table small.
 const TRACE_MEMORY = 45
 const REFRESH_INTERVAL = 0.08
+-- A landed firefly hovers about two studs above the flower part center.
+const LANDED_MAX_ABOVE_ZONE = 5
 
 export type FireflyToken = {
 	Id: number,
@@ -56,6 +59,7 @@ type TrackedToken = {
 
 const traces: { [BasePart]: Trace } = {}
 const tracked_tokens: { [number]: TrackedToken } = {}
+const live_chased: { [BasePart]: number } = {}
 local last_refresh = -math.huge
 
 --- Night is the dark clock window, with the darkened outdoor light as a fallback.
@@ -68,8 +72,13 @@ const function IsNight(): boolean
 	return Lighting.Brightness < 1 and ambient.R + ambient.G + ambient.B < 0.9
 end
 
+const function BackpackFull(): boolean
+	const ok, percentage = pcall(InstantConvert.GetBagPercentage)
+	return ok and type(percentage) == "number" and percentage >= 100
+end
+
 const function Active(): boolean
-	return StateConfig.fireflies == true and IsNight()
+	return StateConfig.fireflies == true and IsNight() and not BackpackFull()
 end
 
 const function horizontal_sq(a: Vector3, b: Vector3): number
@@ -113,6 +122,11 @@ const function refresh(now: number)
 		return
 	end
 	last_refresh = now
+	for part, at in live_chased do
+		if now - at > 30 or not part.Parent then
+			live_chased[part] = nil
+		end
+	end
 
 	-- Discover firefly landings. Items.Sparkles only contains flowers that
 	-- currently have the game-created Sparkles effect, so its appearance and
@@ -445,6 +459,74 @@ const function MarkSparkle(flower: BasePart)
 	end
 end
 
+--- A firefly is catchable when its live part is hovering just above the
+--- flower surface (about 2.1 studs over the ground in the live night data),
+--- not when it is in transit tens of studs above the field.
+const function NearestLiveFirefly(field: string, from: Vector3): BasePart?
+	const npc = workspace:FindFirstChild("NPCBees")
+	const zones = workspace:FindFirstChild("FlowerZones")
+	const zone = if zones then zones:FindFirstChild(field) else nil
+	if not npc or not zone or not zone:IsA("BasePart") then
+		return nil
+	end
+	const ceiling = zone.Position.Y + LANDED_MAX_ABOVE_ZONE
+	const now = os.clock()
+	local best: BasePart? = nil
+	local best_distance = math.huge
+	for _, part in npc:GetChildren() do
+		if
+			part.Name == "Firefly"
+			and part:IsA("BasePart")
+			and part.Position.Y <= ceiling
+			and Field.Find(part.Position) == field
+		then
+			const last = live_chased[part]
+			if not last or now - last > 30 then
+				const distance = horizontal_sq(part.Position, from)
+				if distance < best_distance then
+					best, best_distance = part, distance
+				end
+			end
+		end
+	end
+	return best
+end
+
+--- Call once the farmer has reached a live firefly and collected pollen on
+--- its flower. This starts the spark/reward-token waiting stage even if no
+--- Sparkles child was visible on the flower before the firefly rose.
+const function MarkLiveFirefly(part: BasePart)
+	const now = os.clock()
+	refresh(now)
+	live_chased[part] = now
+	const position = part.Position
+	const field = Field.Find(position)
+	for _, trace in traces do
+		if
+			trace.state == "landing"
+			and trace.field == field
+			and horizontal_sq(trace.position, position) <= 9
+		then
+			trace.state = "chased"
+			trace.chased_at = now
+			return
+		end
+	end
+	-- No Sparkles trace was present: keep our own chased marker at the live
+	-- firefly position so the nearby spark/Moon Charm token is still linked.
+	traces[part] = {
+		flower = part,
+		position = position,
+		field = field,
+		active = false,
+		state = "chased",
+		first_seen = now,
+		last_seen = now,
+		chased_at = now,
+		ended_at = now,
+	}
+end
+
 const function Setup()
 	FlowersToggle()
 	Config.OnChange("fireflies", FlowersToggle)
@@ -453,10 +535,13 @@ end
 return {
 	Active = Active,
 	IsNight = IsNight,
+	BackpackFull = BackpackFull,
 	Choose = Choose,
 	NearestRewardToken = NearestRewardToken,
 	MarkTokenTaken = MarkTokenTaken,
 	NearestSparkle = NearestSparkle,
+	NearestLiveFirefly = NearestLiveFirefly,
 	MarkSparkle = MarkSparkle,
+	MarkLiveFirefly = MarkLiveFirefly,
 	Setup = Setup,
 }
