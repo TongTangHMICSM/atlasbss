@@ -24,6 +24,7 @@ require("@s/tasks/main/roboparty")
 require("@s/tasks/main/bosses")
 require("@s/tasks/main/rare")
 require("@s/tasks/main/boosters")
+require("@s/tasks/main/field_boost")
 require("@s/tasks/main/mondo")
 require("@s/tasks/main/vicious")
 require("@s/tasks/main/sprouts")
@@ -42,7 +43,6 @@ require("@s/tasks/main/stacker")
 require("@s/tasks/main/rbc_start")
 require("@s/tasks/main/combo_field")
 require("@s/tasks/main/follow")
-require("@s/tasks/main/field_boost")
 require("@s/tasks/main/field_winds")
 require("@s/tasks/main/huntwindy")
 require("@s/tasks/main/guiding")
@@ -108,6 +108,7 @@ export type TaskName =
 	| "bosses"
 	| "rare"
 	| "boosters"
+	| "field_boost"
 	| "mondo"
 	| "vicious"
 	| "sprouts"
@@ -126,7 +127,6 @@ export type TaskName =
 	| "rbc_start"
 	| "combo_field"
 	| "follow"
-	| "field_boost"
 	| "field_winds"
 	| "huntwindy"
 	| "guiding"

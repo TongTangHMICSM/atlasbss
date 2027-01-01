@@ -9,6 +9,7 @@ const StateConfig = Config.State
 
 const Fireflies = require("@s/features/fireflies")
 const MeteorShowers = require("@s/features/meteor_showers")
+const Boosters = require("@s/features/boosters")
 
 Fireflies.Setup()
 
@@ -36,6 +37,7 @@ Manager.Add("set_field", function(context)
 
 	const night = Fireflies.Active()
 	local meteor_shower = false
+	local firefly_farming = false
 	if MeteorShowers.Active() then
 		const meteor_target = MeteorShowers.NextMeteor(
 			State.FieldName,
@@ -52,12 +54,21 @@ Manager.Add("set_field", function(context)
 		end
 	end
 	if night and not meteor_shower then
-		const firefly_field = Fireflies.Choose(State.FieldName)
-		if firefly_field then
-			field = firefly_field
+		const chosen = Fireflies.Choose(State.FieldName)
+		if chosen then
+			field = chosen
+			firefly_farming = true
 			context.SkipConvert = true
 			context.SkipSprinklers = true
 			context.SkipMats = true
+		end
+	end
+
+	local boost: Boosters.BoostInfo?
+	if not meteor_shower and not firefly_farming then
+		boost = Boosters.BestField()
+		if boost then
+			field = boost.Field
 		end
 	end
 
@@ -69,6 +80,8 @@ Manager.Add("set_field", function(context)
 		console.Status(true, `Meteor Shower: heading to {field}`)
 	elseif night and field ~= StateConfig.field then
 		console.Status(true, `Night: farming {field} for fireflies`)
+	elseif boost then
+		console.Status(true, `Farming {field} (field boost x{boost.Stacks})`)
 	else
 		console.Status(true, `Farming {field}`)
 	end
