@@ -13,6 +13,7 @@ require("@s/startup/29.honey_graph")
 
 -- main
 require("@s/tasks/main/anomalies")
+require("@s/tasks/main/planters")
 require("@s/tasks/main/graph_status")
 require("@s/tasks/main/menus")
 require("@s/tasks/main/rbc")
@@ -29,7 +30,6 @@ require("@s/tasks/main/sprouts")
 require("@s/tasks/main/puffshrooms")
 require("@s/tasks/main/interrupt")
 require("@s/tasks/main/mobs")
-require("@s/tasks/main/planters")
 require("@s/tasks/main/claim_quests")
 require("@s/tasks/main/progression")
 require("@s/tasks/main/hidden_stickers")
@@ -97,6 +97,7 @@ require("@s/tasks/apply_priorities")
 
 export type TaskName =
 	"anomalies"
+	| "planters"
 	| "graph_status"
 	| "menus"
 	| "rbc"
@@ -113,7 +114,6 @@ export type TaskName =
 	| "puffshrooms"
 	| "interrupt"
 	| "mobs"
-	| "planters"
 	| "claim_quests"
 	| "progression"
 	| "hidden_stickers"

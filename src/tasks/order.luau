@@ -1,6 +1,7 @@
 return {
 	main = {
 		"anomalies",
+		"planters",
 		"graph_status",
 		"menus",
 		"rbc",
@@ -17,7 +18,6 @@ return {
 		"puffshrooms",
 		"interrupt",
 		"mobs",
-		"planters",
 		"claim_quests",
 		"progression",
 		"hidden_stickers",
