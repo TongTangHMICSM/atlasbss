@@ -10,6 +10,7 @@ const CloseWebsocket = require("@s/integrations/websocket").Close
 
 return function(screen: ScreenGui)
 	State.Active = false
+	State.Context.Cancelled = true
 	CloseWebsocket()
 
 	if RunService and RunService.Set3dRenderingEnabled then

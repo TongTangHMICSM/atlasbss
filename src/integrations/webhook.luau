@@ -9,6 +9,7 @@ const Player = Services.LocalPlayer
 const Transport = require("@s/integrations/webhook_transport")
 const Payload = require("@s/integrations/webhook_payload")
 const GetUrl = require("@s/integrations").GetUrl
+const HttpRequest = require("@s/integrations").Req
 const Format = require("@s/utils/format")
 const Remotes = require("@s/remotes")
 const PlanterTimer = require("@s/features/planters/timer")
@@ -340,9 +341,73 @@ const function Test()
 	end)
 end
 
+-- Upstream webhook embed API, retained alongside the fork's richer status
+-- transport so console, quests, item packs, and disconnect alerts keep working.
+export type WebhookField = {
+	name: string,
+	value: string,
+	inline: boolean,
+}
+
+export type WebhookEmbed = {
+	author: { name: string, icon_url: string },
+	description: string?,
+	fields: { WebhookField }?,
+	image: { url: string }?,
+}
+
+const function CanSend(): boolean
+	return State.Active and StateConfig.webhook and StateConfig.webhook_url ~= ""
+end
+
+const function CreateEmbed(title: string, description: string?): WebhookEmbed
+	return {
+		author = { name = title, icon_url = GetUrl("icon.png") },
+		description = description,
+	}
+end
+
+const function Post(embeds: { WebhookEmbed }?, image: string?, content: string?): boolean
+	const json = HttpService:JSONEncode({
+		username = "Atlas BSS",
+		avatar_url = GetUrl("icon.png"),
+		content = content,
+		embeds = embeds,
+	})
+
+	local content_type = "application/json"
+	local body = json
+
+	if image then
+		content_type = "multipart/form-data; boundary=boundary"
+		body = '--boundary\nContent-Disposition: form-data; name="payload_json"\n\n'
+			.. json
+			.. "\n"
+			.. '--boundary\nContent-Disposition: form-data; name="file[0]"; filename="image.png"\n'
+			.. "Content-Type: image/png\n\n"
+			.. image
+			.. "\n--boundary--"
+	end
+
+	return HttpRequest({
+		Method = "POST",
+		Url = StateConfig.webhook_url,
+		Headers = { ["Content-Type"] = content_type },
+		Body = body,
+	}, "Failed to send webhook:") ~= nil
+end
+
+const function SendEmbed(title: string, description: string): boolean
+	return Post({ CreateEmbed(title, description) })
+end
+
 return {
 	Refresh = Refresh,
 	Test = Test,
 	ReadyRefresh = ReadyRefresh,
 	OnRuneReady = OnRuneReady,
+	CanSend = CanSend,
+	CreateEmbed = CreateEmbed,
+	Post = Post,
+	SendEmbed = SendEmbed,
 }

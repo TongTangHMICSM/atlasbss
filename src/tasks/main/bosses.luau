@@ -266,5 +266,4 @@ refresh()
 for _, boss in BOSSES do
 	Config.OnChange(boss.Setting, refresh)
 end
-require("@s/features/boss_timers")
 return nil
