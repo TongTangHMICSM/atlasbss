@@ -354,7 +354,7 @@ const function on_event(name: string, t: unknown): ...unknown
 		end
 	elseif name == "MythicMeteor" then
 		const data = t :: Types.MeteorEventData
-		if StateConfig.showers and typeof(data.Pos) == "Vector3" then
+		if StateConfig.meteor_showers and typeof(data.Pos) == "Vector3" then
 			const now = clock()
 			const delay = if type(data.Delay) == "number" then data.Delay else 2.5
 			const duration = if type(data.Dur) == "number" then data.Dur else 0.8

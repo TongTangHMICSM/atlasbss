@@ -5,6 +5,7 @@ const FarmParticle = require("@s/movement").FarmParticle
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Hit = require("@s/tasks/farm/utils/hit")
 const GetBuffTile = require("@s/remotes").GetBuffTile
+const MeteorShowers = require("@s/features/meteor_showers")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
@@ -32,6 +33,18 @@ Manager.Add("prio_token", function(context)
 
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
+
+	if
+		MeteorShowers.Active()
+		and not context.LootOnly
+		and not context.NoField
+		and type(field_name) == "string"
+	then
+		const meteor_loot = MeteorShowers.NearestLoot(start_pos, now, field_name)
+		if meteor_loot then
+			return FarmParticle(meteor_loot.Position, 4, meteor_loot.Bucket, meteor_loot.Id, true)
+		end
+	end
 
 	local id_bucket
 	local id, nearest, nearestd

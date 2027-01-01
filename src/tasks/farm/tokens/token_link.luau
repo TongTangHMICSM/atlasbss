@@ -4,6 +4,7 @@ const State = require("@s/state")
 const FarmParticle = require("@s/movement").FarmParticle
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Hit = require("@s/tasks/farm/utils/hit")
+const MeteorShowers = require("@s/features/meteor_showers")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
@@ -23,6 +24,13 @@ Manager.Add("token_link", function(context)
 
 	const speed = State.Humanoid.WalkSpeed
 	const now = os.clock()
+
+	if MeteorShowers.Active() and type(field_name) == "string" then
+		const meteor_loot = MeteorShowers.NearestLoot(start_pos, now, field_name)
+		if meteor_loot then
+			return FarmParticle(meteor_loot.Position, 4, meteor_loot.Bucket, meteor_loot.Id, true)
+		end
+	end
 
 	local id, nearest
 	local nearestd

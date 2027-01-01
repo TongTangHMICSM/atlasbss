@@ -174,6 +174,9 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 
 			UI.Switch("Farm Coconuts", "coconuts", true),
 			UI.Switch("Farm Showers", "showers", true),
+			UI.Switch("Farm Meteor Showers", "meteor_showers", true, {
+				Tooltip = "During a Mythic Meteor Shower: travel to the event field if needed, catch meteors, collect the Token Link for linked loot, then pick up the listed rare meteor drops and the date-dependent Star Sign sticker.",
+			}),
 		}, { Right = true, Enabled_D = true }),
 	}),
 
