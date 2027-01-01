@@ -103,6 +103,9 @@ const function refresh()
 
 	const t1 = State.Task1
 	Manager.Cancel("planters", enabled or StateConfig.quest_planters, t1, "Cancelled", true)
+	-- Manager.Cancel normally sets this, but keep the scheduler state explicit:
+	-- planter automation was observed enabled while never being called.
+	Manager.EnabledTasks.planters = if enabled or StateConfig.quest_planters then true else nil
 	Manager.Cancel("planter_field", enabled and farm_field, t1, "Cancelled", true)
 end
 

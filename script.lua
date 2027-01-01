@@ -38898,8 +38898,6 @@ const ab = a.i().State
 const ac= {
 	anomalies = "Combat",
 	bosses = "Combat",
-	planters = "Planters",
-	planter_field = "Planters",
 	quests = "Quests",
 	claim_quests = "Quests",
 	toys = "Toys",
@@ -46080,7 +46078,6 @@ return ac.Tab("Toys", "rbxassetid://10747361919", {
 			}),
 			ac.Dropdown("Gather Interrupt Whitelist", "toys_int_wl", {
 				"Combat",
-				"Planters",
 				"Quests",
 				"Toys",
 			}, nil, {
@@ -56227,6 +56224,8 @@ const av = au == "Nectar" and ah.planters_nectar_farm_field
 
 const aw = ae.Task1
 	ad.Cancel("planters", at or ah.quest_planters, aw, "Cancelled", true)
+
+ad.EnabledTasks.planters = if at or ah.quest_planters then true else nil
 	ad.Cancel("planter_field", at and av, aw, "Cancelled", true)
 end
 

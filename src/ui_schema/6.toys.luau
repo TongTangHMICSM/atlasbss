@@ -12,7 +12,6 @@ return UI.Tab("Toys", "rbxassetid://10747361919", {
 			}),
 			UI.Dropdown("Gather Interrupt Whitelist", "toys_int_wl", {
 				"Combat",
-				"Planters",
 				"Quests",
 				"Toys",
 			}, nil, {
