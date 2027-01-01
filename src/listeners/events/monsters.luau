@@ -11,6 +11,7 @@ const EnabledTasks = Manager.EnabledTasks
 const Player = require("@s/services").LocalPlayer
 const Listeners = require("@s/core/listeners")
 const FindField = require("@s/movement/field").Find
+const MobLoot = require("@s/features/mob_loot")
 
 const Mobs = Items.Mob
 const tracked_bosses: { [Instance]: BossKey? } = {}
@@ -51,6 +52,7 @@ const function added(instance: Instance)
 	if not instance:IsA("Model") then
 		return
 	end
+	MobLoot.Track(instance)
 
 	const name = instance.Name
 	if name == "Mondo Chick (Lvl 8)" then
@@ -152,6 +154,7 @@ const function added(instance: Instance)
 end
 
 const function removed(instance: Instance)
+	MobLoot.OnRemoved(instance)
 	const key = tracked_bosses[instance]
 	const vicious = Items.Vicious
 

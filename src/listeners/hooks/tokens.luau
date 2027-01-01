@@ -10,6 +10,7 @@ const PriorityTokens = require("@s/utils/constants/priority/tokens")
 const StateHooks = require("@s/listeners/state")
 const Hooks = StateHooks.List
 const Items = StateHooks.Items
+const MobLoot = require("@s/features/mob_loot")
 
 const Fields = Items.Field
 const TokensIdMap = Items.TokensIdMap
@@ -138,7 +139,7 @@ const function on_event(name: string, t: unknown): ...unknown
 				bucket2[id] = pos
 			end
 
-			TokensIdMap[id] = {
+			const token_info = {
 				End = os.clock() + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
@@ -146,6 +147,8 @@ const function on_event(name: string, t: unknown): ...unknown
 				TokenName = token_names[icon],
 				IsAbilityToken = token_names[icon] ~= nil and ability_names[token_names[icon] :: string] == true,
 			}
+			TokensIdMap[id] = token_info
+			MobLoot.OnTokenSpawn(id, pos, token_info)
 		end
 
 		if not StateConfig.hide_tokens or StateConfig.hide_honey_tokens and icon ~= HONEY then

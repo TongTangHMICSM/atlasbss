@@ -13,6 +13,7 @@ return {
 		"rare",
 		"boosters",
 		"field_boost",
+		"mob_loot",
 		"mondo",
 		"vicious",
 		"sprouts",

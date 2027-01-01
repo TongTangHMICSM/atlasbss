@@ -25,6 +25,7 @@ require("@s/tasks/main/bosses")
 require("@s/tasks/main/rare")
 require("@s/tasks/main/boosters")
 require("@s/tasks/main/field_boost")
+require("@s/tasks/main/mob_loot")
 require("@s/tasks/main/mondo")
 require("@s/tasks/main/vicious")
 require("@s/tasks/main/sprouts")
@@ -109,6 +110,7 @@ export type TaskName =
 	| "rare"
 	| "boosters"
 	| "field_boost"
+	| "mob_loot"
 	| "mondo"
 	| "vicious"
 	| "sprouts"

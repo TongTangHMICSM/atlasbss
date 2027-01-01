@@ -115,6 +115,9 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Farm Digital Smiley", "smiley", true, { Settings = "smiley_open" }),
 			UI.Switch("Farm Digital Duped Tokens", "duped_tokens", false, { Settings = "duped_tokens_open" }),
 
+			UI.Switch("Auto Collect Mob Loot", "mob_loot_enabled", true, {
+				Tooltip = "Collects item, sticker, honey, and treat tokens dropped near defeated mobs, even when they are outside the field you are farming. Skips loot that cannot be reached before it expires.",
+			}),
 			UI.Switch("Farm Honey Tokens", "honey_tokens", false),
 			UI.Button("Priority Tokens", "priority_tokens_open"),
 		}, { Enabled = true }),
