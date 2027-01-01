@@ -11,10 +11,11 @@ const GetUrl = require("@s/integrations").GetUrl
 const FormatNum = require("@s/utils/format").FormatNum
 const Core = require("@s/features/honey_graph_core")
 const Graph = require("@s/features/honey_graph")
+const GraphImage = require("@s/features/honey_graph_image")
 
 const request_fn = request or http_request
-const COLUMNS, ROWS = 30, 5
 const MAX_FAILURES = 3
+const BOUNDARY = "----AtlasBSSHoneyGraphBoundary"
 local last_test = -math.huge
 
 const function url(): string
@@ -31,8 +32,7 @@ end
 
 const function send(test: boolean): (boolean, string?)
 	const best, hour = Core.Summary(Graph)
-	const payload = Payload.Graph({
-		Graph = Core.Text(Core.Bars(Graph, COLUMNS), ROWS),
+	const payload = Payload.GraphImage({
 		Minutes = #Graph.Minutes,
 		Best = FormatNum(best),
 		Hour = FormatNum(hour),
@@ -40,7 +40,26 @@ const function send(test: boolean): (boolean, string?)
 		Icon = GetUrl("icon.png"),
 		Test = test,
 	})
-	return Transport.Send(request_fn, url(), HttpService:JSONEncode(payload))
+	const png = GraphImage.Render({
+		Values = Core.Rates(Graph),
+		Best = best,
+		Hour = hour,
+		Test = test,
+	})
+	-- Same attachment layout Natro uses for its report graphs: payload_json
+	-- followed by a binary PNG part and an attachment:// reference in the embed.
+	const body = table.concat({
+		`--{BOUNDARY}\r\n`,
+		'Content-Disposition: form-data; name="payload_json"\r\n',
+		"Content-Type: application/json\r\n\r\n",
+		HttpService:JSONEncode(payload),
+		`\r\n--{BOUNDARY}\r\n`,
+		'Content-Disposition: form-data; name="files[0]"; filename="honey-graph.png"\r\n',
+		"Content-Type: image/png\r\n\r\n",
+		png,
+		`\r\n--{BOUNDARY}--\r\n`,
+	})
+	return Transport.Send(request_fn, url(), body, `multipart/form-data; boundary={BOUNDARY}`)
 end
 
 const function Refresh()

@@ -45,6 +45,15 @@ const function smooth(minutes: { GraphMinute }, index: number): number
 	return sum / count
 end
 
+--- Honey per minute after the same local smoothing used by the text bars.
+const function Rates(graph: HoneyGraph): { number }
+	const values = table.create(#graph.Minutes)
+	for index = 1, #graph.Minutes do
+		values[index] = smooth(graph.Minutes, index)
+	end
+	return values
+end
+
 -- The newest minute is the last bar. `count` bars show the last hour, or less when it is not over yet.
 const function Bars(graph: HoneyGraph, count: number): { GraphBar }
 	const minutes = graph.Minutes
@@ -100,4 +109,4 @@ const function Summary(graph: HoneyGraph): (number, number)
 	return best, if #minutes > 0 then sum / #minutes * 60 else 0
 end
 
-return { New = New, Add = Add, Bars = Bars, Text = Text, Summary = Summary }
+return { New = New, Add = Add, Rates = Rates, Bars = Bars, Text = Text, Summary = Summary }

@@ -119,6 +119,41 @@ const function Graph(data: GraphData)
 	}
 end
 
+type GraphImageData = {
+	Minutes: number,
+	Best: string,
+	Hour: string,
+	Timestamp: string,
+	Icon: string,
+	Test: boolean,
+}
+
+-- Natro-style image graph: the PNG is uploaded as files[0] and referenced by
+-- the embed's attachment URL. Text fields remain available as a compact summary.
+const function GraphImage(data: GraphImageData)
+	return {
+		username = "Atlas BSS",
+		avatar_url = data.Icon,
+		embeds = {
+			{
+				author = { name = "Atlas BSS", icon_url = data.Icon },
+				title = if data.Test then "Honey Graph Test" else "Honey Graph",
+				description = if data.Minutes > 0
+					then `Honey made per minute over the last {data.Minutes} minute{if data.Minutes == 1 then "" else "s"}.`
+					else "Nothing measured yet, the first point comes after a minute.",
+				color = 0xE5A93B,
+				image = { url = "attachment://honey-graph.png" },
+				fields = {
+					{ name = "Average per hour", value = data.Hour, inline = true },
+					{ name = "Best minute", value = data.Best, inline = true },
+					{ name = "Measured minutes", value = tostring(data.Minutes), inline = true },
+				},
+				timestamp = data.Timestamp,
+			},
+		},
+	}
+end
+
 type RuneReadyData = {
 	Player: string,
 	Field: string,
@@ -153,5 +188,6 @@ return {
 	Completed = Completed,
 	Lines = Lines,
 	Graph = Graph,
+	GraphImage = GraphImage,
 	RuneReady = RuneReady,
 }

@@ -20,7 +20,7 @@ const function ValidateUrl(url: any): boolean
 		or string.match(path, "^/api/v%d+/webhooks/%d+/[%w_-]+$") ~= nil
 end
 
-const function Send(request_fn: any, url: any, body: string): (boolean, string?)
+const function Send(request_fn: any, url: any, body: string, content_type: string?): (boolean, string?)
 	if not ValidateUrl(url) then
 		return false, "Enter a valid Discord webhook URL."
 	end
@@ -32,7 +32,7 @@ const function Send(request_fn: any, url: any, body: string): (boolean, string?)
 	const ok, response = pcall(request_fn, {
 		Url = url,
 		Method = "POST",
-		Headers = { ["Content-Type"] = "application/json" },
+		Headers = { ["Content-Type"] = content_type or "application/json" },
 		Body = body,
 	})
 
