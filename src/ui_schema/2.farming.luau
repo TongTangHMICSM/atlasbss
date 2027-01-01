@@ -42,7 +42,7 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 				ShowIf = { Id = "anomalies_enabled" },
 			}),
 			UI.Switch("Farm Fireflies", "fireflies", false, {
-				Tooltip = "At night, farms firefly fields and chases sparkling flowers for Moon Charms.",
+				Tooltip = "At night, chases fireflies from landing to landing, collects pollen to make them rise, picks up the sparks and Moon Charm tokens they leave, and follows the swarm into the next field.",
 			}),
 		}, { Enabled = true }),
 

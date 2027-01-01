@@ -45222,7 +45222,7 @@ return ac.Tab("Farming", "rbxassetid://10723407389", {
 				ShowIf = { Id = "anomalies_enabled" },
 			}),
 			ac.Switch("Farm Fireflies", "fireflies", false, {
-				Tooltip = "At night, farms firefly fields and chases sparkling flowers for Moon Charms.",
+				Tooltip = "At night, chases fireflies from landing to landing, collects pollen to make them rise, picks up the sparks and Moon Charm tokens they leave, and follows the swarm into the next field.",
 			}),
 		}, { Enabled = true }),
 
@@ -61285,116 +61285,340 @@ const ag = a.F().Items
 const ah = a.K()
 
 const ai = ac.Lighting
-const aj = { "Rose Field", "Cactus Field", "Pineapple Patch", "Spider Field", "Strawberry Field", "Bamboo Field" }
-const ak = 2.5
 
-const al= (setmetatable({}, { __mode = "k" }) )
-local am
+const aj = 8
 
-const function an()
-const ao = ai.ClockTime
-	if ao < 6 or ao >= 18 then
+const ak = 12
+
+const al = 45
+const am = 0.08
+
+const an= {}
+const ao= {}
+local ap = -math.huge
+
+const function aq()
+const ar = ai.ClockTime
+	if ar < 6 or ar >= 18 then
 		return true
 	end
-	const ap = ai.OutdoorAmbient
-	return ai.Brightness < 1 and ap.R + ap.G + ap.B < 0.9
+	const as = ai.OutdoorAmbient
+	return ai.Brightness < 1 and as.R + as.G + as.B < 0.9
 end
 
-const function ao()
-return ae.fireflies == true and an()
+const function ar()
+return ae.fireflies == true and aq()
 end
 
-const function ap()
-const aq= {}
-	for ar in ag.Sparkles do
-		if typeof(ar) == "Instance" and ar:IsA"BasePart"and ar.Parent then
-			const as = af.Find(ar.Position)
-			if as then
-				aq[as] = (aq[as] or 0) + 1
+const function as(at, au)
+const av, aw = at.X - au.X, at.Z - au.Z
+	return av * av + aw * aw
+end
+
+const function at(au)
+if type(au) ~= "table" then
+		return false
+	end
+	for av, aw in { au.ItemName, au.TokenName } do
+		if type(aw) == "string" then
+			const ax = string.lower(aw)
+			if
+				string.find(ax, "mooncharm", 1, true)
+				or string.find(ax, "moon charm", 1, true)
+				or string.find(ax, "moon_charm", 1, true)
+				or string.find(ax, "spark", 1, true)
+				or string.find(ax, "firefl", 1, true)
+			then
+				return true
 			end
 		end
 	end
-	return aq
+	return false
 end
 
-const function aq(ar)
-const as= {}
-	for at, au in aj do
-		if af.FieldNames[au] then
-			table.insert(as, au)
+const function au(av, aw)
+for ax, ay in { av.Bucket1, av.Bucket2 } do
+		const az = if ay then ay[aw] else nil
+		if typeof(az) == "Vector3" then
+			return az, ay
 		end
 	end
-	if #as == 0 then
-		return nil
-	end
-
-const at = ap()
-	local au
-local av = 0
-	for aw, ax in aj do
-		if af.FieldNames[ax] then
-			const ay = at[ax] or 0
-			if ay > av or ay == av and ay > 0 and ax == ar then
-				au, av = ax, ay
-			end
-		end
-	end
-	if au then
-		am = au
-		return au
-	end
-
-if am and af.FieldNames[am] then
-		return am
-	end
-	if ar and table.find(aj, ar) and af.FieldNames[ar] then
-		am = ar
-		return ar
-	end
-	if table.find(aj, ae.field) and af.FieldNames[ae.field] then
-		am = ae.field
-		return am
-	end
-	am = as[1]
-	return am
+	return nil, nil
 end
 
-const function ar(as, at)
-const au = os.clock()
-	local av
-local aw
-for ax in ag.Sparkles do
-		if typeof(ax) == "Instance" and ax:IsA"BasePart"and ax.Parent then
-			const ay = al[ax]
-			if (not ay or au - ay >= ak) and af.Find(ax.Position) == as then
-				const az, aA = ax.Position.X - at.X, ax.Position.Z - at.Z
-				const aB = az * az + aA * aA
-				if not aw or aB < aw then
-					av, aw = ax, aB
+const function av(aw)
+	if aw - ap < am then
+		return
+	end
+	ap = aw
+
+const ax= {}
+	for ay, az in ag.Sparkles do
+		if typeof(ay) == "Instance" and ay:IsA"BasePart"and ay.Parent then
+			const aA = af.Find(ay.Position)
+			if aA then
+				ax[ay] = true
+				const aB = an[ay]
+				if not aB or not aB.active then
+					table.clear((az ) or {})
+					an[ay] = {
+						flower = ay,
+						position = ay.Position,
+						field = aA,
+						active = true,
+						state = "landing",
+						first_seen = aw,
+						last_seen = aw,
+					}
+				else
+					aB.position = ay.Position
+					aB.field = aA
+					aB.last_seen = aw
 				end
 			end
 		end
 	end
-	return av
+	for ay, az in an do
+		if az.active and not ax[ay] then
+			az.active = false
+			az.ended_at = aw
+			if az.state == "landing" then
+
+az.state = "missed"
+			end
+		end
+	end
+
+const ay= {}
+	for az, aA in ag.TokensIdMap do
+		if az ~= nil and aA then
+			const aB, aC = au(aA, az)
+			if aB and aC then
+				const aD = af.Find(aB)
+				if aD then
+					local aE = ao[az]
+					if not aE then
+						local aF
+if not at(aA) then
+							local aG = math.huge
+							for aH, aI in an do
+								if
+									aI.state == "chased"
+									and aI.reward_id == nil
+									and aI.field == aD
+									and aI.chased_at
+									and aw - aI.chased_at <= aj
+								then
+									const aJ = as(aI.position, aB)
+									if aJ <= ak * ak and aJ < aG then
+										aG = aJ
+										aF = aI
+									end
+								end
+							end
+						end
+						if at(aA) or aF then
+							aE = {
+								id = az,
+								bucket = aC,
+								position = aB,
+								field = aD,
+								flower = if aF then aF.flower else nil,
+							}
+							ao[az] = aE
+							if aF then
+								aF.reward_id = az
+							end
+						end
+					end
+					if aE then
+						aE.position = aB
+						aE.bucket = aC
+						aE.field = aD
+						aE.flower = if aE.flower and aE.flower.Parent then aE.flower else aE.flower
+						ay[az] = true
+					end
+				end
+			end
+		end
+	end
+	for az, aA in ao do
+		if not ay[az] then
+
+if aA.flower then
+				const aB = an[aA.flower]
+				if aB and aB.reward_id == az then
+					aB.reward_id = nil
+					aB.state = "done"
+				end
+			end
+			ao[az] = nil
+		end
+	end
+
+for az, aA in an do
+		if aA.state == "chased" and aA.reward_id == nil and aw - (aA.chased_at or aw) > aj then
+			aA.state = "done"
+		end
+		if aA.state == "done" or aA.state == "missed" then
+			const aB = aA.ended_at or aA.last_seen
+			if not aA.active and aw - aB > al then
+				an[az] = nil
+			elseif aA.active and aA.state == "done" and aw - aA.last_seen > al then
+				an[az] = nil
+				table.clear((ag.Sparkles[az] ) or {})
+			end
+		end
+	end
 end
 
-const function as(at)
-	al[at] = os.clock()
+const function aw(ax, ay)
+local az = 0
+	local aA = 0
+	for aB, aC in an do
+		if aC.field == ax then
+			if aC.active and aC.state == "landing" then
+				az += 1
+				aA = math.max(aA, aC.first_seen)
+			elseif aC.state == "chased" and (aC.reward_id ~= nil or ay - (aC.chased_at or 0) <= aj) then
+				az += 1
+				aA = math.max(aA, aC.chased_at or aC.first_seen)
+			end
+		end
+	end
+	for aB, aC in ao do
+		if aC.field == ax and not aC.claimed and ag.TokensIdMap[aC.id] ~= nil and aC.bucket[aC.id] ~= nil then
+			az += 1
+		end
+	end
+	return az, aA
 end
 
-const function at()
+const function ax(ay)
+const az = os.clock()
+	av(az)
+
+if ay and af.FieldNames[ay] then
+		const aA = aw(ay, az)
+		if aA > 0 then
+			return ay
+		end
+	end
+
+local aA
+local aB, aC = 0, -math.huge
+	for aD in pairs(af.FieldNames) do
+		if type(aD) == "string" then
+			const aE, aF = aw(aD, az)
+			if aE > aB or aE == aB and aE > 0 and aF > aC then
+				aA, aB, aC = aD, aE, aF
+			end
+		end
+	end
+	if aA then
+		return aA
+	end
+
+if ay and af.FieldNames[ay] then
+		return ay
+	end
+	if af.FieldNames[ae.field] then
+		return ae.field
+	end
+	for aD in pairs(af.FieldNames) do
+		if type(aD) == "string" then
+			return aD
+		end
+	end
+	return nil
+end
+
+const function ay(az, aA)
+const aB = os.clock()
+	av(aB)
+	local aC
+local aD = math.huge
+	for aE, aF in ao do
+		if
+			aF.field == az
+			and not aF.claimed
+			and ag.TokensIdMap[aE] ~= nil
+			and aF.bucket[aE] ~= nil
+		then
+			const aG = as(aF.position, aA)
+			if aG < aD then
+				aC, aD = aF, aG
+			end
+		end
+	end
+	if not aC then
+		return nil
+	end
+	const aE = ag.TokensIdMap[aC.id]
+	return {
+		Id = aC.id,
+		Bucket = aC.bucket,
+		Position = aC.position,
+		ItemName = if aE then aE.ItemName or aE.TokenName else nil,
+	}
+end
+
+const function az(aA)
+	const aB = ao[aA]
+	if not aB then
+		return
+	end
+	aB.claimed = true
+	if aB.flower then
+		const aC = an[aB.flower]
+		if aC and aC.reward_id == aA then
+			aC.reward_id = nil
+			aC.state = "done"
+		end
+	end
+	ao[aA] = nil
+end
+
+const function aA(aB, aC)
+const aD = os.clock()
+	av(aD)
+	local aE
+local aF = math.huge
+	for aG, aH in an do
+		if aH.active and aH.state == "landing" and aH.field == aB then
+			const aI = as(aH.position, aC)
+			if aI < aF then
+				aE, aF = aH, aI
+			end
+		end
+	end
+	return if aE then aE.flower else nil
+end
+
+const function aB(aC)
+	const aD = os.clock()
+	av(aD)
+	const aE = an[aC]
+	if aE and aE.state == "landing" then
+		aE.state = "chased"
+		aE.chased_at = aD
+	end
+end
+
+const function aC()
 	ah()
 	ad.OnChange("fireflies", ah)
 end
 
 return {
-	Active = ao,
-	IsNight = an,
-	Choose = aq,
-	NearestSparkle = ar,
-	MarkSparkle = as,
-	Setup = at,
-	Fields = aj,
+	Active = ar,
+	IsNight = aq,
+	Choose = ax,
+	NearestRewardToken = ay,
+	MarkTokenTaken = az,
+	NearestSparkle = aA,
+	MarkSparkle = aB,
+	Setup = aC,
 }
 end a.dN=function()local ac=a.cache.dN if not ac then ac={c=aa()}a.cache.dN=ac end return ac.c end end do local function aa()
 const ac = a.l()
@@ -64840,10 +65064,20 @@ const as = ad.Root.Position
 	const at, au = ar.X, ar.Z
 
 if al.Active() then
-		const av = al.NearestSparkle(ap, as)
+
+const av = al.NearestRewardToken(ap, as)
 		if av then
-			al.MarkSparkle(av)
-			return ak(av.Position, 3)
+			const aw = ak(av.Position, 4, av.Bucket, av.Id, true)
+			if aw then
+				al.MarkTokenTaken(av.Id)
+			end
+			return aw
+		end
+
+const aw = al.NearestSparkle(ap, as)
+		if aw then
+			al.MarkSparkle(aw)
+			return ak(aw.Position, 3)
 		end
 	end
 

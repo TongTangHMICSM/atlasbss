@@ -27,6 +27,18 @@ Manager.Add("flower", function(context)
 	const x, z = field_size.X, field_size.Z
 
 	if Fireflies.Active() then
+		-- A chased firefly leaves a spark / reward token on the flower. Pick
+		-- that up before moving to another landing; Moon Charm tokens spawned
+		-- after the swarm is chased away are handled here as well.
+		const reward = Fireflies.NearestRewardToken(field, start_pos)
+		if reward then
+			const collected = FarmParticle(reward.Position, 4, reward.Bucket, reward.Id, true)
+			if collected then
+				Fireflies.MarkTokenTaken(reward.Id)
+			end
+			return collected
+		end
+
 		const sparkle = Fireflies.NearestSparkle(field, start_pos)
 		if sparkle then
 			Fireflies.MarkSparkle(sparkle)
