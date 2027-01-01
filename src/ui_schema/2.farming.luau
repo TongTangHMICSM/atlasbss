@@ -30,7 +30,12 @@ return UI.Tab("Farming", "rbxassetid://10723407389", {
 			UI.Switch("Activate Ready Runes", "anomalies_activate", true, {
 				Indent = true,
 				ShowIf = { Id = "anomalies_enabled" },
-				Tooltip = "Only presses a ready rune when a matching Hive Combo is already active. Does not change your hive or use Rune Shards.",
+				Tooltip = "Presses a ready rune when a matching Hive Combo is already active. Does not change your hive or use Rune Shards.",
+			}),
+			UI.Switch("Auto Change Rune Shape", "anomalies_change_shape", true, {
+				Indent = true,
+				ShowIf = { Id = "anomalies_enabled" },
+				Tooltip = "When no active Hive Combo matches and the rune's built-in shape-change cooldown is ready, presses Change Shape. Requires Activate Ready Runes; uses no Rune Shards.",
 			}),
 			UI.Switch("Prioritise Tenacious Brambles", "anomalies_tenacious", true, {
 				Indent = true,

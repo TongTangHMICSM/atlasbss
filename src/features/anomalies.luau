@@ -29,6 +29,8 @@ const RUNE_LIST_INTERVAL = 10
 const RUNE_SCAN_INTERVAL = 2
 const RUNE_START_TIMEOUT = 25
 const RUNE_API_RETRY = 5
+const SHAPE_CHANGE_CONFIRM = 3
+const SHAPE_CHANGE_RETRY = 300
 const POST_LOOT_SECONDS = 15
 const POST_LOOT_QUIET = 3
 const EMERGENCY_PEAK_SECONDS = 20
@@ -44,6 +46,7 @@ local last_rune_notice = -math.huge
 local last_rune_error = ""
 const rune_entries: { [any]: any } = {}
 const rune_retry: { [any]: number } = {}
+const shape_change_retry: { [any]: number } = {}
 const rune_states: { [string]: string } = {}
 const ready_seen: { [string]: boolean } = {}
 const ignored_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -189,9 +192,16 @@ const function observe_ready(ready: { ReadyRune })
 	end
 end
 
-const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_throttle: boolean?): { ReadyRune }
+const function GetReadyRunes(
+	active_fields: { [string]: boolean },
+	ignore_throttle: boolean?,
+	shape_changes: { ReadyRune }?
+): { ReadyRune }
 	const api = GetRuneAPI()
 	const out: { ReadyRune } = {}
+	if shape_changes then
+		table.clear(shape_changes)
+	end
 	if not api then
 		table.clear(rune_states)
 		return out
@@ -219,6 +229,9 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 	if not text_ok or type(button_text) ~= "string" then
 		return out
 	end
+	const change_ok, change_text = pcall(function()
+		return api.runes.Config.TEXT_BUTTON_CHANGE
+	end)
 
 	for _, model in folder:GetChildren() do
 		const id = model:GetAttribute("ID")
@@ -252,17 +265,27 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 			rune_states[field_name] = "Not ready"
 		end
 
-		if entry.Busy or entry.Closed or entry.Sunk then
-			continue
-		end
-		if (rune_retry[id] or 0) > now then
-			continue
-		end
-		if active_fields[field_name] then
-			continue
-		end
-
-		if not text_ok_now or text ~= button_text or blocked or not combo_ok or not combo then
+		const can_change = shape_changes ~= nil
+			and change_ok
+			and type(change_text) == "string"
+			and text_ok_now
+			and text == change_text
+			and combo_ok
+			and not combo
+			and not entry.Busy
+			and not entry.Hold
+			and (shape_change_retry[id] or 0) <= now
+		const can_activate = not entry.Busy
+			and not entry.Closed
+			and not entry.Sunk
+			and (rune_retry[id] or 0) <= now
+			and not active_fields[field_name]
+			and text_ok_now
+			and text == button_text
+			and not blocked
+			and combo_ok
+			and combo
+		if not can_change and not can_activate then
 			continue
 		end
 
@@ -282,18 +305,24 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 		end
 
 		if position then
-			table.insert(out, {
+			const candidate: ReadyRune = {
 				id = id,
 				field = field_name,
 				model = model,
 				entry = entry,
 				position = position,
-			})
+			}
+			if can_change and shape_changes then
+				table.insert(shape_changes, candidate)
+			end
+			if can_activate then
+				table.insert(out, candidate)
+			end
 		end
 	end
 
 	const root = State.Root
-	table.sort(out, function(a, b)
+	const function by_distance(a: ReadyRune, b: ReadyRune): boolean
 		if root then
 			const a_distance = (a.position - root.Position).Magnitude
 			const b_distance = (b.position - root.Position).Magnitude
@@ -302,7 +331,11 @@ const function GetReadyRunes(active_fields: { [string]: boolean }, ignore_thrott
 			end
 		end
 		return tostring(a.id) < tostring(b.id)
-	end)
+	end
+	table.sort(out, by_distance)
+	if shape_changes then
+		table.sort(shape_changes, by_distance)
+	end
 	observe_ready(out)
 	return out
 end
@@ -1291,6 +1324,94 @@ const function TryActivate(
 	return nil
 end
 
+--- Uses the rune's own Change-shape button when its Hive Combo does not match.
+--- The game enforces its shape-change cooldown; Atlas only presses when the
+--- official button text says the change is ready, then waits for confirmation.
+const function TryChangeRuneShape(
+	active_fields: { [string]: boolean },
+	active: () -> boolean
+): boolean
+	if StateConfig.anomalies_activate ~= true or StateConfig.anomalies_change_shape ~= true then
+		return false
+	end
+	const api = GetRuneAPI()
+	if not api then
+		return false
+	end
+	if BackpackFull() then
+		return false
+	end
+
+	const changes: { ReadyRune } = {}
+	GetReadyRunes(active_fields, true, changes)
+	if #changes == 0 then
+		return false
+	end
+
+	const change_text_ok, change_text = pcall(function()
+		return api.runes.Config.TEXT_BUTTON_CHANGE
+	end)
+	if not change_text_ok or type(change_text) ~= "string" then
+		return false
+	end
+
+	const now = os.clock()
+	local candidate: ReadyRune? = nil
+	for _, item in changes do
+		if (shape_change_retry[item.id] or 0) <= now then
+			candidate = item
+			break
+		end
+	end
+	if not candidate then
+		return false
+	end
+
+	const model = candidate.model
+	const old_shape = model:GetAttribute("Shape")
+	const before_text_ok, before_text = pcall(api.localRunes.GetButtonText, Player, model)
+	if not before_text_ok or before_text ~= change_text then
+		return false
+	end
+
+	const label = Plan.Names[Plan.Folders[candidate.field]]
+	shape_change_retry[candidate.id] = now + SHAPE_CHANGE_RETRY
+	worker_status = `Changing {label} rune shape`
+	const console = State.Console
+	if console then
+		console.Status(true, `Anomaly: changing {label} rune shape`)
+	end
+
+	const pressed, press_error = pcall(api.localRunes.Press, Player, model)
+	if not pressed then
+		if console then
+			console.Warn(`Anomalies: shape change failed: {tostring(press_error)}`)
+		end
+		return true
+	end
+
+	-- Confirm through the replicated Shape attribute or button state before
+	-- clearing the retry guard, so a rejected/silent request cannot spam Change.
+	const deadline = os.clock() + SHAPE_CHANGE_CONFIRM
+	repeat
+		task.wait(0.2)
+		if not active() then
+			return true
+		end
+		const new_shape = model:GetAttribute("Shape")
+		const text_ok, text = pcall(api.localRunes.GetButtonText, Player, model)
+		if (old_shape ~= nil and new_shape ~= nil and new_shape ~= old_shape) or (text_ok and text ~= change_text) then
+			shape_change_retry[candidate.id] = os.clock() + 60
+			return true
+		end
+	until os.clock() >= deadline
+
+	if console then
+		console.Warn(`Anomalies: {label} rune did not confirm a shape change`)
+	end
+	return true
+end
+
 const function RunAnomalies(context: Types.Context): boolean | string
 	worker_status = "Idle"
 
@@ -1346,6 +1467,10 @@ const function RunAnomalies(context: Types.Context): boolean | string
 	if started then
 		const result = Run(context, started.field, started.kind, started.folder, started.zone)
 		return finish_run(started.field, started.kind, started.folder, result)
+	elseif TryChangeRuneShape(active_fields, active) then
+		-- A change request is in flight; the main loop can keep farming while
+		-- the rune replicates its new shape and starts a fresh change cooldown.
+		worker_status = "Idle"
 	elseif worker_status ~= "Idle (backpack full)" then
 		worker_status = "Idle"
 	end
@@ -1357,4 +1482,5 @@ return {
 	GetRuneAPI = GetRuneAPI,
 	GetStatus = GetStatus,
 	TryActivate = TryActivate,
+	TryChangeRuneShape = TryChangeRuneShape,
 }
