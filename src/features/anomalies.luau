@@ -33,8 +33,9 @@ const RUNE_START_TIMEOUT = 25
 const RUNE_API_RETRY = 5
 const SHAPE_CHANGE_CONFIRM = 3
 const SHAPE_CHANGE_RETRY = 300
-const POST_LOOT_SECONDS = 15
-const POST_LOOT_QUIET = 3
+-- Dropped anomaly rewards take priority over lower main-queue tasks (planters).
+const POST_LOOT_SECONDS = 40
+const POST_LOOT_QUIET = 4
 const EMERGENCY_PEAK_SECONDS = 20
 const GROW_FARM_RANGE = 18
 const GROW_HOLD_SECONDS = 1.2
@@ -55,6 +56,8 @@ const rune_states: { [string]: string } = {}
 const ready_seen: { [string]: boolean } = {}
 const ignored_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 const looted_folders: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+type PendingLoot = { Field: string, Folder: Instance }
+local pending_loot: PendingLoot? = nil
 -- Per BambooMinigame folder: current round id, token-collection visited set
 -- and cached shortest covering route.
 const bamboo_climbs: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
@@ -1480,8 +1483,10 @@ const function RunAnomalies(context: Types.Context): boolean | string
 		end
 		const ended = not same_folder(field_name, kind, folder)
 		const claimed = kind == "BambooMinigame" and Bamboo.WasClaimed()
-		if (ended or claimed) and not looted_folders[folder] then
-			looted_folders[folder] = true
+		-- TokenLimitReached can reject a round without a server Claimed event.
+		-- Treat that exhausted round as finished so its field drops are not skipped.
+		const exhausted = kind == "BambooMinigame" and same_folder(field_name, kind, folder) and ignored_folders[folder] == true
+		if (ended or claimed or exhausted) and not looted_folders[folder] then
 			const actor = State.Character
 			if actor and State.Character == actor and State.Humanoid.Health > 0 then
 				const console = State.Console
@@ -1489,7 +1494,22 @@ const function RunAnomalies(context: Types.Context): boolean | string
 					console.Log(`Anomaly ended; collecting dropped loot in {field_name}`)
 				end
 				worker_status = "Collecting anomaly loot"
-				Loot(field_name, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true })
+				const pending = { Field = field_name, Folder = folder }
+				pending_loot = pending
+				const loot_ok = Loot(field_name, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true, AllTokens = true })
+				-- Farm() inside Loot leaves its loot-only context behind. Do not
+				-- let that leak into planters or other main tasks this tick.
+				const cancelled = Context.Cancelled
+				table.clear(context)
+				if cancelled then
+					context.Cancelled = true
+				end
+				if loot_ok then
+					looted_folders[folder] = true
+					if pending_loot == pending then
+						pending_loot = nil
+					end
+				end
 			end
 		end
 		-- Highest priority: if the anomaly is still running (e.g. backpack-full
@@ -1499,6 +1519,27 @@ const function RunAnomalies(context: Types.Context): boolean | string
 			return "farm"
 		end
 		return true
+	end
+
+	-- Keep dropped anomaly rewards ahead of planters and other main tasks even
+	-- if the first sweep was interrupted or the round folder disappeared.
+	if pending_loot then
+		const pending = pending_loot
+		worker_status = "Collecting anomaly loot"
+		const loot_ok = Loot(pending.Field, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true, AllTokens = true })
+		const cancelled = Context.Cancelled
+		table.clear(context)
+		if cancelled then
+			context.Cancelled = true
+		end
+		if loot_ok then
+			looted_folders[pending.Folder] = true
+			if pending_loot == pending then
+				pending_loot = nil
+			end
+			return true
+		end
+		return false
 	end
 
 	const active_fields, field_name, kind, folder, zone = FindActive()

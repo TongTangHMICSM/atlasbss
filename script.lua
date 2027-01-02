@@ -39165,6 +39165,7 @@ const p = os.clock()
 	local q = p
 	const r = o ~= nil and o.PrioritizeSwapper == true
 	const s = o ~= nil and o.DropsOnly == true
+	const t = o ~= nil and o.AllTokens == true
 
 while os.clock() - p < m and c:Wait() do
 
@@ -39178,19 +39179,20 @@ if ac.Humanoid.Health == 0 then
 			return false
 		end
 
-const t = {
+const u = {
 			LootOnly = true,
+			LootAllTokens = t,
 			LootTreats = true,
-			IgnorePrio = not r,
-			IgnorePrioBuff = true,
-			IgnoreTokenLink = true,
+			IgnorePrio = not r and not t,
+			IgnorePrioBuff = not t,
+			IgnoreTokenLink = not t,
 			PrioritizeSwapper = r,
 			SkipFlower = true,
 			SkipConvert = true,
 			SkipSprinklers = true,
 			SkipMats = true,
 		}
-		g(t)
+		g(u)
 
 if ad.Cancelled and ac.Humanoid.Health > 0 then
 			return false
@@ -55562,8 +55564,9 @@ const x = 25
 const y = 5
 const z = 3
 const A = 300
-const B = 15
-const C = 3
+
+const B = 40
+const C = 4
 const D = 20
 const E = 18
 const F = 1.2
@@ -55585,20 +55588,22 @@ const T= {}
 const U= (setmetatable({}, { __mode = "k" }) )
 const V= (setmetatable({}, { __mode = "k" }) )
 
-const W= (setmetatable({}, { __mode = "k" }) )
-local X = "Idle"
+local W
 
-const function Y(Z)
-const _ = r:FindFirstChild(Z)
-	if not _ or not _:IsA"ModuleScript"then
-		return nil, `{Z} module missing`
+const X= (setmetatable({}, { __mode = "k" }) )
+local Y = "Idle"
+
+const function Z(_)
+const aj = r:FindFirstChild(_)
+	if not aj or not aj:IsA"ModuleScript"then
+		return nil, `{_} module missing`
 	end
 
-const aj, ak = pcall(require, _)
-	if aj then
-		return ak
+const ak, al = pcall(require, aj)
+	if ak then
+		return al
 	end
-	return nil, tostring(ak)
+	return nil, tostring(al)
 end
 
 const function aj()
@@ -55611,29 +55616,29 @@ const function aj()
 	end
 	H = ak
 
-const Z, _ = Y"Events"
-const al, am = Y"Runes"
-const an, ao = Y"LocalRunes"
+const al, _ = Z"Events"
+const am, an = Z"Runes"
+const ao, ap = Z"LocalRunes"
 
-if Z and al and an then
+if al and am and ao then
 		I = ""
 		G = {
-			runes = al,
-			localRunes = an,
-			events = Z,
+			runes = am,
+			localRunes = ao,
+			events = al,
 		}
 	else
-		const ap = {}
+		const aq = {}
 		if _ then
-			table.insert(ap, _)
+			table.insert(aq, _)
 		end
-		if am then
-			table.insert(ap, am)
+		if an then
+			table.insert(aq, an)
 		end
-		if ao then
-			table.insert(ap, ao)
+		if ap then
+			table.insert(aq, ap)
 		end
-		I = table.concat(ap, "; ")
+		I = table.concat(aq, "; ")
 	end
 
 return G
@@ -55666,16 +55671,16 @@ const ao = if an then an:FindFirstChild"RuneOwnEvent"else nil
 	end
 
 const ap, aq = pcall(function()
-		return ao.OnClientEvent:Connect(function(ap, Z)
-			if ap ~= "List" or type(Z) ~= "table" then
+		return ao.OnClientEvent:Connect(function(ap, aq)
+			if ap ~= "List" or type(aq) ~= "table" then
 				return
 			end
 
 table.clear(P)
 			K = true
-			for _, aq in Z do
-				if type(aq) == "table" and aq.ID ~= nil then
-					P[aq.ID] = aq
+			for _, ar in aq do
+				if type(ar) == "table" and ar.ID ~= nil then
+					P[ar.ID] = ar
 				end
 			end
 		end)
@@ -55719,144 +55724,144 @@ const function an(
 	ap,
 	aq
 )
-const Z = aj()
+const ar = aj()
 	const _= {}
 	if aq then
 		table.clear(aq)
 	end
-	if not Z then
+	if not ar then
 		table.clear(S)
 		return _
 	end
-	const ar = os.clock()
+	const as = os.clock()
 	if not ap then
-		if ar - M < w then
+		if as - M < w then
 			return _
 		end
-		M = ar
+		M = as
 	end
 	table.clear(S)
-	if not al(Z) then
+	if not al(ar) then
 		return _
 	end
-	ak(Z)
+	ak(ar)
 
-const as, at = pcall(Z.runes.GetFolder)
-	if not as or not at then
+const at, au = pcall(ar.runes.GetFolder)
+	if not at or not au then
 		return _
 	end
-	const au, av = pcall(function()
-		return Z.runes.Config.TEXT_BUTTON
+	const av, aw = pcall(function()
+		return ar.runes.Config.TEXT_BUTTON
 	end)
-	if not au or type(av) ~= "string" then
+	if not av or type(aw) ~= "string" then
 		return _
 	end
-	const aw, ax = pcall(function()
-		return Z.runes.Config.TEXT_BUTTON_CHANGE
+	const ax, ay = pcall(function()
+		return ar.runes.Config.TEXT_BUTTON_CHANGE
 	end)
 
-for ay, az in at:GetChildren() do
-		const aA = az:GetAttribute"ID"
-if aA == nil then
+for az, aA in au:GetChildren() do
+		const aB = aA:GetAttribute"ID"
+if aB == nil then
 			continue
 		end
-		const aB = P[aA]
-		if not aB then
+		const aC = P[aB]
+		if not aC then
 			continue
 		end
-		const aC = aB.Field
-		if type(aC) ~= "string" or not n.Folders[aC] then
+		const aD = aC.Field
+		if type(aD) ~= "string" or not n.Folders[aD] then
 			continue
 		end
 local
-aD, aE, aF, aG =pcall(Z.localRunes.GetButtonText, q, az)
-		const aH, aI = pcall(Z.localRunes.FindCombo, q, az)
-		if aB.Busy then
-			S[aC] = "Busy"
-		elseif aD and type(aE) == "string" and aE ~= "" then
-			local aJ = string.gsub(aE, "^The Rune is ", "")
-			aJ = string.gsub(aJ, "%.%.%.", "")
-			aJ = string.upper(string.sub(aJ, 1, 1)) .. string.sub(aJ, 2)
-			if #aJ > 64 then
-				aJ = string.sub(aJ, 1, 64)
+aE, aF, aG, aH =pcall(ar.localRunes.GetButtonText, q, aA)
+		const aI, aJ = pcall(ar.localRunes.FindCombo, q, aA)
+		if aC.Busy then
+			S[aD] = "Busy"
+		elseif aE and type(aF) == "string" and aF ~= "" then
+			local aK = string.gsub(aF, "^The Rune is ", "")
+			aK = string.gsub(aK, "%.%.%.", "")
+			aK = string.upper(string.sub(aK, 1, 1)) .. string.sub(aK, 2)
+			if #aK > 64 then
+				aK = string.sub(aK, 1, 64)
 			end
-			S[aC] = aJ
-		elseif aH and not aI then
-			S[aC] = "No matching Hive Combo"
+			S[aD] = aK
+		elseif aI and not aJ then
+			S[aD] = "No matching Hive Combo"
 		else
-			S[aC] = "Not ready"
+			S[aD] = "Not ready"
 		end
 
-const aJ = aq ~= nil
-			and aw
-			and type(ax) == "string"
-			and aD
-			and aE == ax
-			and aH
-			and not aI
-			and not aB.Busy
-			and not aB.Hold
-			and (R[aA] or 0) <= ar
-		const aK = not aB.Busy
-			and not aB.Closed
-			and not aB.Sunk
-			and (Q[aA] or 0) <= ar
-			and not ao[aC]
-			and aD
-			and aE == av
-			and not aG
-			and aH
+const aK = aq ~= nil
+			and ax
+			and type(ay) == "string"
+			and aE
+			and aF == ay
 			and aI
-		if not aJ and not aK then
+			and not aJ
+			and not aC.Busy
+			and not aC.Hold
+			and (R[aB] or 0) <= as
+		const aL = not aC.Busy
+			and not aC.Closed
+			and not aC.Sunk
+			and (Q[aB] or 0) <= as
+			and not ao[aD]
+			and aE
+			and aF == aw
+			and not aH
+			and aI
+			and aJ
+		if not aK and not aL then
 			continue
 		end
 
-local aL
-const aM = aB.CFrame
-		if typeof(aM) == "CFrame" then
-			aL = aM.Position
-		elseif typeof(aB.Position) == "Vector3" then
-			aL = aB.Position
+local aM
+const aN = aC.CFrame
+		if typeof(aN) == "CFrame" then
+			aM = aN.Position
+		elseif typeof(aC.Position) == "Vector3" then
+			aM = aC.Position
 		else
-			const aN, aO = pcall(function()
-				return az:GetPivot()
+			const aO, aP = pcall(function()
+				return aA:GetPivot()
 			end)
-			if aN and typeof(aO) == "CFrame" then
-				aL = aO.Position
+			if aO and typeof(aP) == "CFrame" then
+				aM = aP.Position
 			end
 		end
 
-if aL then
-			const aN= {
-				id = aA,
-				field = aC,
-				model = az,
-				entry = aB,
-				position = aL,
+if aM then
+			const aO= {
+				id = aB,
+				field = aD,
+				model = aA,
+				entry = aC,
+				position = aM,
 			}
-			if aJ and aq then
-				table.insert(aq, aN)
+			if aK and aq then
+				table.insert(aq, aO)
 			end
-			if aK then
-				table.insert(_, aN)
+			if aL then
+				table.insert(_, aO)
 			end
 		end
 	end
 
-const ay = ae.Root
-	const function az(aA, aB)
-if ay then
-			const aC = (aA.position - ay.Position).Magnitude
-			const aD = (aB.position - ay.Position).Magnitude
-			if aC ~= aD then
-				return aC < aD
+const az = ae.Root
+	const function aA(aB, aC)
+if az then
+			const aD = (aB.position - az.Position).Magnitude
+			const aE = (aC.position - az.Position).Magnitude
+			if aD ~= aE then
+				return aD < aE
 			end
 		end
-		return tostring(aA.id) < tostring(aB.id)
+		return tostring(aB.id) < tostring(aC.id)
 	end
-	table.sort(_, az)
+	table.sort(_, aA)
 	if aq then
-		table.sort(aq, az)
+		table.sort(aq, aA)
 	end
 	am(_)
 	return _
@@ -56014,7 +56019,7 @@ if not ar then
 		ax = `{ax} · Rune: {string.sub(O, 1, 90)}`
 	end
 
-local ay = X
+local ay = Y
 	if ad.anomalies_enabled ~= true then
 		ay = "Idle (Auto Farm Anomalies off)"
 	elseif not ai.AllowedTask"anomalies"then
@@ -56163,12 +56168,12 @@ end
 		return
 	end
 	if as() then
-		X = "Idle (backpack full)"
+		Y = "Idle (backpack full)"
 		return
 	end
 
 if not n.contains(aF, aD.Position, 2) then
-		X = `Travelling to {ax}`
+		Y = `Travelling to {ax}`
 		if aG then
 			aG.Status(true, `Anomaly: travelling to {ax}`)
 		end
@@ -56176,7 +56181,7 @@ if not n.contains(aF, aD.Position, 2) then
 			if ae.Character == aB and aC.Parent then
 				aC:Move(Vector3.zero, false)
 			end
-			X = "Idle"
+			Y = "Idle"
 			return
 		end
 	end
@@ -56188,50 +56193,50 @@ const aI = os.clock()
 local aM
 local aN = aD.Position.Y
 	local aO
-local Z = 0
+local aP = 0
 	local _
-local aP
-local aQ = 0
-	local aR = false
+local aQ
+local aR = 0
 	local aS = false
-	local aT = 0
-	local aU
+	local aT = false
+	local aU = 0
+	local aV
 if ay == "BambooMinigame" then
-		const aV = c.RoundId()
-		aU = W[az]
-		if not aU or aU.round_id ~= aV then
-			aU = {
-				round_id = aV,
+		const aW = c.RoundId()
+		aV = X[az]
+		if not aV or aV.round_id ~= aW then
+			aV = {
+				round_id = aW,
 				visited = {},
 				touring = false,
 				route = nil,
 				route_index = nil,
 			}
-			W[az] = aU
+			X[az] = aV
 		end
 	end
-	const function aV(
-		aW,
+	const function aW(
 		aX,
 		aY,
 		aZ,
-		a_
+		a_,
+		a0
 )
-local a0
-local a1 = math.huge
-		for a2, a3 in ipairs(aW) do
-			if a3.solid and a3.name then
-				const a4 = aX.Y - a3.position.Y
-				if (aZ == nil or a4 >= aZ) and (a_ == nil or a4 <= a_) then
-					const a5, a6 = a3.position.X - aX.X, a3.position.Z - aX.Z
-					const a7 = math.sqrt(a5 * a5 + a6 * a6)
-					if a7 <= aY and a7 < a1 then
-						a0, a1 = a3, a7
+local a1
+local a2 = math.huge
+		for a3, a4 in ipairs(aX) do
+			if a4.solid and a4.name then
+				const a5 = aY.Y - a4.position.Y
+				if (a_ == nil or a5 >= a_) and (a0 == nil or a5 <= a0) then
+					const a6, a7 = a4.position.X - aY.X, a4.position.Z - aY.Z
+					const a8 = math.sqrt(a6 * a6 + a7 * a7)
+					if a8 <= aZ and a8 < a2 then
+						a1, a2 = a4, a8
 					end
 				end
 			end
 		end
-		return a0
+		return a1
 	end
 
 while aE() and os.clock() - aI < s do
@@ -56243,73 +56248,73 @@ break
 			if ae.Character == aB and aC.Parent then
 				aC:Move(Vector3.zero, false)
 			end
-			X = "Idle (backpack full)"
+			Y = "Idle (backpack full)"
 			return
 		end
 		if aD.Position.Y < aA.Position.Y - 12 then
 			break
 		end
-		if not aS then
-			aT += 1
+		if not aT then
+			aU += 1
 			if aG then
 				aG.Status(true, `Anomaly: placing sprinkler for {aH}`)
 			end
-			if h.PlaceAt(aA.Position) or aT >= 3 or not aE() then
-				aS = true
+			if h.PlaceAt(aA.Position) or aU >= 3 or not aE() then
+				aT = true
 			end
 		end
 
-const aW, aX = aq(ay, az)
-		if not aW then
+const aX, aY = aq(ay, az)
+		if not aX then
 			break
 		end
 
 if ay == "BambooMinigame" then
 
 if aD.Position.Y <= aA.Position.Y + 3 then
-				if aM ~= nil and aU.touring then
-					aU.route = nil
-					aU.route_index = nil
+				if aM ~= nil and aV.touring then
+					aV.route = nil
+					aV.route_index = nil
 				end
 				aM = nil
 				aN = aD.Position.Y
 				aO = nil
 				_ = nil
 			end
-			const aY = aC:GetState()
-			const aZ = aY == Enum.HumanoidStateType.Running
-				or aY == Enum.HumanoidStateType.Landed
-			const a_ = aZ
+			const aZ = aC:GetState()
+			const a_ = aZ == Enum.HumanoidStateType.Running
+				or aZ == Enum.HumanoidStateType.Landed
+			const a0 = a_
 				or (
 					aC.FloorMaterial ~= Enum.Material.Air
-					and aY ~= Enum.HumanoidStateType.Freefall
-					and aY ~= Enum.HumanoidStateType.Jumping
+					and aZ ~= Enum.HumanoidStateType.Freefall
+					and aZ ~= Enum.HumanoidStateType.Jumping
 				)
-			if a_ then
-				local a0
-local a1 = math.huge
-				for a2, a3 in ipairs(aW) do
-					if a3.solid and a3.name and math.abs(a3.position.Y - aD.Position.Y) <= 4 then
-						const a4, a5 = a3.position.X - aD.Position.X, a3.position.Z - aD.Position.Z
-						const a6 = math.sqrt(a4 * a4 + a5 * a5)
-						if a6 <= 5.5 and a6 < a1 then
-							a0, a1 = a3, a6
+			if a0 then
+				local a1
+local a2 = math.huge
+				for a3, a4 in ipairs(aX) do
+					if a4.solid and a4.name and math.abs(a4.position.Y - aD.Position.Y) <= 4 then
+						const a5, a6 = a4.position.X - aD.Position.X, a4.position.Z - aD.Position.Z
+						const a7 = math.sqrt(a5 * a5 + a6 * a6)
+						if a7 <= 5.5 and a7 < a2 then
+							a1, a2 = a4, a7
 						end
 					end
 				end
-				if a0 then
-					if a0.name ~= aM then
+				if a1 then
+					if a1.name ~= aM then
 						aO = nil
 						_ = nil
 					end
-					aM = a0.name
-					aN = a0.position.Y
+					aM = a1.name
+					aN = a1.position.Y
 				else
-					if aZ then
-						if aU.touring and aM ~= nil then
+					if a_ then
+						if aV.touring and aM ~= nil then
 
-aU.route = nil
-							aU.route_index = nil
+aV.route = nil
+							aV.route_index = nil
 						end
 						aO = nil
 						aM = nil
@@ -56319,23 +56324,23 @@ aU.route = nil
 				end
 			end
 
-const a0 = aD.AssemblyLinearVelocity.Y
-			if a0 > 100 then
-				local a1 = _
-				if a1 == nil then
-					const a2 = aV(aW, aD.Position, 6, -10, 12)
-					a1 = a2 and a2.name
+const a1 = aD.AssemblyLinearVelocity.Y
+			if a1 > 100 then
+				local a2 = _
+				if a2 == nil then
+					const a3 = aW(aX, aD.Position, 6, -10, 12)
+					a2 = a3 and a3.name
 				end
-				if a1 ~= nil then
+				if a2 ~= nil then
 					_ = nil
-					if aU.touring then
-						if aU.route and aU.route_index and aU.route[aU.route_index] == a1 then
-							aU.route_index += 1
+					if aV.touring then
+						if aV.route and aV.route_index and aV.route[aV.route_index] == a2 then
+							aV.route_index += 1
 						else
-							aU.route = nil
-							aU.route_index = nil
+							aV.route = nil
+							aV.route_index = nil
 						end
-						aU.visited[a1] = true
+						aV.visited[a2] = true
 					end
 				end
 			end
@@ -56349,254 +56354,254 @@ end
 			if ae.Character == aB and aC.Parent then
 				aC:Move(Vector3.zero, false)
 			end
-			X = "Idle"
+			Y = "Idle"
 			return
 		end
 
 if ay == "BambooMinigame" then
-			local aY = #aW == 0
-			if not aY then
-				for aZ, a_ in aW do
-					if not a_.locked or not a_.solid then
-						aY = true
+			local aZ = #aX == 0
+			if not aZ then
+				for a_, a0 in aX do
+					if not a0.locked or not a0.solid then
+						aZ = true
 						break
 					end
 				end
 			end
-			aR = aY
-			if aY then
+			aS = aZ
+			if aZ then
 				b.Farm(ax)
 			end
-			if not aU.touring then
+			if not aV.touring then
 
-aU.touring = true
-				aU.visited = {}
-				aU.route = nil
-				aU.route_index = nil
+aV.touring = true
+				aV.visited = {}
+				aV.route = nil
+				aV.route_index = nil
 			end
 		end
 
-const aY = {
+const aZ = {
 			tostring(az:GetAttribute"Level"),
 			tostring(az:GetAttribute"RosebudLevel"),
 			tostring(az:GetAttribute"Meter"),
 			tostring(az:GetAttribute"Score"),
 		}
-		for aZ, a_ in aW do
-			table.insert(aY, `{tostring(a_.meter)}:{tostring(a_.solid)}:{tostring(a_.up)}`)
+		for a_, a0 in aX do
+			table.insert(aZ, `{tostring(a0.meter)}:{tostring(a0.solid)}:{tostring(a0.up)}`)
 		end
 		if ay == "BambooMinigame" then
-			table.insert(aY, `support:{tostring(aM)}:{tostring(aN)}`)
+			table.insert(aZ, `support:{tostring(aM)}:{tostring(aN)}`)
 		end
-		const aZ = table.concat(aY, "|")
-		const a_ = os.clock()
-		if aZ ~= aL then
-			aL, aK = aZ, a_
-		elseif a_ - aK > t then
+		const a_ = table.concat(aZ, "|")
+		const a0 = os.clock()
+		if a_ ~= aL then
+			aL, aK = a_, a0
+		elseif a0 - aK > t then
 			break
 		end
 
-const a0 = aD.Position
-		const a1 = function()
+const a1 = aD.Position
+		const a2 = function()
 			return true
 		end
-		local a2, a3
+		local a3, a4
 		if ay == "BambooMinigame" then
-			if aR then
-				a2, a3 = n.point(
+			if aS then
+				a3, a4 = n.point(
 					ay,
 					aF,
-					a0,
-					aW,
-					aX,
 					a1,
+					aX,
+					aY,
+					a2,
 					ad.anomalies_tenacious,
 					true
 				)
-				if not a2 then
-					a2 = Vector3.new(aF.Position.X, aF.Position.Y + 3, aF.Position.Z)
-					a3 = "Grow Bamboo Field"
+				if not a3 then
+					a3 = Vector3.new(aF.Position.X, aF.Position.Y + 3, aF.Position.Z)
+					a4 = "Grow Bamboo Field"
 				end
 			else
-				const a4 = c.TimeLeft()
-				const a5 = a4 ~= nil and a4 <= D
+				const a5 = c.TimeLeft()
+				const a6 = a5 ~= nil and a5 <= D
 
-const a6 = aD.Position.Y <= aA.Position.Y + 3
-				const a7 = if a6 then nil else aM
-				const a8 = if a6 then aD.Position.Y else aN
-				if a5 then
+const a7 = aD.Position.Y <= aA.Position.Y + 3
+				const a8 = if a7 then nil else aM
+				const a9 = if a7 then aD.Position.Y else aN
+				if a6 then
 
-a2, a3 = n.bamboo_target(aW, a7, a8)
+a3, a4 = n.bamboo_target(aX, a8, a9)
 				else
-					if not aU.route then
-						const a9 = n.bamboo_tour(aW, aU.visited, a7, a8)
-						if a9 then
-							aU.route = a9
-							aU.route_index = 1
+					if not aV.route then
+						const ba = n.bamboo_tour(aX, aV.visited, a8, a9)
+						if ba then
+							aV.route = ba
+							aV.route_index = 1
 						end
 					end
-					if aU.route and aU.route_index then
-						const a9 = aU.route[aU.route_index]
-						if a9 then
-							for ba, bb in ipairs(aW) do
-								if bb.solid and bb.name == a9 then
-									a2 = bb.position
-									a3 = "Jump to Bamboo Shoot"
+					if aV.route and aV.route_index then
+						const ba = aV.route[aV.route_index]
+						if ba then
+							for bb, bc in ipairs(aX) do
+								if bc.solid and bc.name == ba then
+									a3 = bc.position
+									a4 = "Jump to Bamboo Shoot"
 									break
 								end
 							end
 						end
-						if not a2 then
-							aU.route = nil
-							aU.route_index = nil
+						if not a3 then
+							aV.route = nil
+							aV.route_index = nil
 						end
 					end
-					if not a2 and next(aU.visited) ~= nil then
+					if not a3 and next(aV.visited) ~= nil then
 
-const a9 = n.bamboo_tour(aW, aU.visited, a7, a8)
-						if a9 then
-							aU.route = a9
-							aU.route_index = 1
-							for ba, bb in ipairs(aW) do
-								if bb.solid and bb.name == a9[1] then
-									a2 = bb.position
-									a3 = "Jump to Bamboo Shoot"
+const ba = n.bamboo_tour(aX, aV.visited, a8, a9)
+						if ba then
+							aV.route = ba
+							aV.route_index = 1
+							for bb, bc in ipairs(aX) do
+								if bc.solid and bc.name == ba[1] then
+									a3 = bc.position
+									a4 = "Jump to Bamboo Shoot"
 									break
 								end
 							end
 						end
 					end
-					if not a2 then
-						a2, a3 = n.bamboo_target(aW, a7, a8)
+					if not a3 then
+						a3, a4 = n.bamboo_target(aX, a8, a9)
 					end
 				end
 			end
 		else
-			a2, a3 = n.point(
+			a3, a4 = n.point(
 				ay,
 				aF,
-				a0,
-				aW,
-				aX,
 				a1,
+				aX,
+				aY,
+				a2,
 				ad.anomalies_tenacious
 			)
 			if ay == "BrambleAnomaly" then
 
-const a4= {}
-				for a5, a6 in ipairs(aW) do
-					if a6.name then
-						a4[a6.name] = a6.position
+const a5= {}
+				for a6, a7 in ipairs(aX) do
+					if a7.name then
+						a5[a7.name] = a7.position
 					end
 				end
-				const a5 = d.EvadeDirection(aD.Position, a4)
-				if a5 then
-					a2 = Vector3.new(
-						aD.Position.X + a5.X * d.EvadeStep,
+				const a6 = d.EvadeDirection(aD.Position, a5)
+				if a6 then
+					a3 = Vector3.new(
+						aD.Position.X + a6.X * d.EvadeStep,
 						aF.Position.Y + 3,
-						aD.Position.Z + a5.Z * d.EvadeStep
+						aD.Position.Z + a6.Z * d.EvadeStep
 					)
-					a3 = "Dodge Bramble attack"
+					a4 = "Dodge Bramble attack"
 				else
-					const a6, a7 = au(aD.Position)
-					if a6 then
-						a2 = Vector3.new(a6.X, aF.Position.Y + 3, a6.Z)
-						a3 = `Collecting ability token ({a7})`
+					const a7, a8 = au(aD.Position)
+					if a7 then
+						a3 = Vector3.new(a7.X, aF.Position.Y + 3, a7.Z)
+						a4 = `Collecting ability token ({a8})`
 					end
 				end
 			end
 		end
 
 if
-			a2
+			a3
 			and not n.path_clear(
 				aF,
-				a0,
-				a2,
-				if ay == "SunflowerBeamsAnomaly" then aW else nil,
-				aX,
-				a1
+				a1,
+				a3,
+				if ay == "SunflowerBeamsAnomaly" then aX else nil,
+				aY,
+				a2
 			)
 		then
-			a2, a3 = nil, "Waiting for a clear anomaly path"
+			a3, a4 = nil, "Waiting for a clear anomaly path"
 		end
 
 if aG then
-			aG.Status(true, `Anomaly: {a3 or `waiting for {aH} targets`}`)
+			aG.Status(true, `Anomaly: {a4 or `waiting for {aH} targets`}`)
 		end
-		X = a3 or `Waiting for {aH} targets`
+		Y = a4 or `Waiting for {aH} targets`
 
-if a2 then
+if a3 then
 			if
 				ay == "BambooMinigame"
-				and (a3 == "Grow Bamboo Shoot" or a3 == "Grow Bamboo Field")
+				and (a4 == "Grow Bamboo Shoot" or a4 == "Grow Bamboo Field")
 			then
-				const a4, a5 = a2.X - aD.Position.X, a2.Z - aD.Position.Z
-				const a6 = math.sqrt(a4 * a4 + a5 * a5)
-				if a6 > 3 or aC.FloorMaterial == Enum.Material.Air then
-					aC:MoveTo(a2)
+				const a5, a6 = a3.X - aD.Position.X, a3.Z - aD.Position.Z
+				const a7 = math.sqrt(a5 * a5 + a6 * a6)
+				if a7 > 3 or aC.FloorMaterial == Enum.Material.Air then
+					aC:MoveTo(a3)
 				else
 					aC:Move(Vector3.zero, false)
-					if not aP or (aP - a2).Magnitude > 2 then
-						aP = a2
-						aQ = a_ + F
+					if not aQ or (aQ - a3).Magnitude > 2 then
+						aQ = a3
+						aR = a0 + F
 					end
 
 g{
-						Origin = a2,
+						Origin = a3,
 						Range = E,
 						OneSprinkler = aA.Position,
 						SkipConvert = true,
 						SkipSprinklers = true,
-						SkipFlower = a_ < aQ or nil,
+						SkipFlower = a0 < aR or nil,
 					}
 end
-			elseif ay == "BambooMinigame" and a3 == "Jump to Bamboo Shoot" then
-				const a4 = aD.AssemblyLinearVelocity.Y
-				const a5 = aD.AssemblyLinearVelocity
-				const a6 = math.sqrt(a5.X * a5.X + a5.Z * a5.Z)
-				const a7 = aC:GetState()
-				const a8 = a7 == Enum.HumanoidStateType.Running
-					or a7 == Enum.HumanoidStateType.Landed
+			elseif ay == "BambooMinigame" and a4 == "Jump to Bamboo Shoot" then
+				const a5 = aD.AssemblyLinearVelocity.Y
+				const a6 = aD.AssemblyLinearVelocity
+				const a7 = math.sqrt(a6.X * a6.X + a6.Z * a6.Z)
+				const a8 = aC:GetState()
+				const a9 = a8 == Enum.HumanoidStateType.Running
+					or a8 == Enum.HumanoidStateType.Landed
 
-const a9 = if aD.Position.Y > aA.Position.Y + 3
-					then aV(aW, aD.Position, 6, -1.5, 2.5)
+const ba = if aD.Position.Y > aA.Position.Y + 3
+					then aW(aX, aD.Position, 6, -1.5, 2.5)
 					else nil
-				const ba = if a9 then a9.name else aM
-				const bb = ba ~= nil
-				const bc = math.abs(a4) < 30
+				const bb = if ba then ba.name else aM
+				const bc = bb ~= nil
+				const bd = math.abs(a5) < 30
 					and (
 						aC.FloorMaterial ~= Enum.Material.Air
-						or (a8 and math.abs(a4) < 20)
+						or (a9 and math.abs(a5) < 20)
 					)
-				if bc and bb then
+				if bd and bc then
 
-if a6 > 18 then
+if a7 > 18 then
 
 _ = nil
-						aC:Move(Vector3.new(-a5.X, 0, -a5.Z).Unit, false)
+						aC:Move(Vector3.new(-a6.X, 0, -a6.Z).Unit, false)
 					else
-						_ = ba
-						if aO ~= ba or a_ - Z > 0.08 then
+						_ = bb
+						if aO ~= bb or a0 - aP > 0.08 then
 							m.Jump()
-							aJ = a_
-							aO = ba
-							Z = a_
+							aJ = a0
+							aO = bb
+							aP = a0
 						end
 						aC:Move(Vector3.zero, false)
 					end
-				elseif bc then
+				elseif bd then
 					_ = nil
-					if a_ - aJ > 1.2 then
+					if a0 - aJ > 1.2 then
 						m.Jump()
-						aJ = a_
+						aJ = a0
 					end
-					aC:MoveTo(a2)
+					aC:MoveTo(a3)
 				else
-					const bd = n.bamboo_air_direction(aD.Position, aD.AssemblyLinearVelocity, a2)
-					if bd then
+					const be = n.bamboo_air_direction(aD.Position, aD.AssemblyLinearVelocity, a3)
+					if be then
 
-aC:MoveTo(aD.Position + bd * 10)
+aC:MoveTo(aD.Position + be * 10)
 					else
 						aC:Move(Vector3.zero, false)
 					end
@@ -56604,14 +56609,14 @@ aC:MoveTo(aD.Position + bd * 10)
 			else
 				if
 					ay == "BambooMinigame"
-					and a3 == "Jump to Bamboo Shoot"
+					and a4 == "Jump to Bamboo Shoot"
 					and aC.FloorMaterial ~= Enum.Material.Air
-					and a_ - aJ > 1.2
+					and a0 - aJ > 1.2
 				then
 					m.Jump()
-					aJ = a_
+					aJ = a0
 				end
-				aC:MoveTo(a2)
+				aC:MoveTo(a3)
 			end
 		else
 			aC:Move(Vector3.zero, false)
@@ -56623,7 +56628,7 @@ task.wait(0.08)
 if ae.Character == aB and aC.Parent then
 		aC:Move(Vector3.zero, false)
 	end
-	X = "Idle"
+	Y = "Idle"
 end
 
 const function aw(ax, ay)local
@@ -56762,7 +56767,7 @@ end
 	end
 
 if as() then
-		X = "Idle (backpack full)"
+		Y = "Idle (backpack full)"
 		return nil
 	end
 	const aD = an(aA)
@@ -56773,7 +56778,7 @@ if as() then
 O = ""
 	const aE = aD[1]
 	const aF = n.Names[n.Folders[aE.field] ]
-	X = `Activating {aF} rune`
+	Y = `Activating {aF} rune`
 
 const aG = ae.Console
 	if aG then
@@ -56787,7 +56792,7 @@ local aH, aI = ax(aC, aA)
 	end
 	if not aH then
 		O = aI or "could not reach rune"
-		X = "Idle"
+		Y = "Idle"
 		return nil
 	end
 
@@ -56796,7 +56801,7 @@ const aK = if aJ ~= nil then P[aJ] else nil
 	const aL = if aK then aK.Field else nil
 	if type(aL) ~= "string" or not n.Folders[aL] then
 		O = "rune has no recognised field"
-		X = "Idle"
+		Y = "Idle"
 		return nil
 	end
 
@@ -56804,7 +56809,7 @@ Q[aJ] = os.clock() + u
 	const aM, aN = pcall(aC.localRunes.Press, q, aH)
 	if not aM then
 		O = `rune press failed: {tostring(aN)}`
-		X = "Idle"
+		Y = "Idle"
 		if aG then
 			aG.Warn(`Anomalies: {O}`)
 		end
@@ -56816,7 +56821,7 @@ const aO = os.clock() + x
 		task.wait(0.2)
 		if not aB() then
 			O = "cancelled after pressing rune"
-			X = "Idle"
+			Y = "Idle"
 			return nil
 		end
 local aP, aQ, aR, aS, aT =ao()
@@ -56832,7 +56837,7 @@ local aP, aQ, aR, aS, aT =ao()
 	until os.clock() >= aO
 
 O = "pressed rune but no anomaly started"
-	X = "Idle"
+	Y = "Idle"
 	return nil
 end
 
@@ -56885,7 +56890,7 @@ const aL, aM = pcall(aD.localRunes.GetButtonText, q, aJ)
 
 const aN = n.Names[n.Folders[aI.field] ]
 	R[aI.id] = aH + A
-	X = `Changing {aN} rune shape`
+	Y = `Changing {aN} rune shape`
 	const aO = ae.Console
 	if aO then
 		aO.Status(true, `Anomaly: changing {aN} rune shape`)
@@ -56920,7 +56925,7 @@ if aO then
 end
 
 const function aB(aC)
-X = "Idle"
+Y = "Idle"
 
 const function aD(aE, aF, aG, aH)
 if aH == "farm" then
@@ -56928,16 +56933,31 @@ if aH == "farm" then
 		end
 		const aI = not ar(aE, aF, aG)
 		const aJ = aF == "BambooMinigame" and c.WasClaimed()
-		if (aI or aJ) and not V[aG] then
-			V[aG] = true
-			const aK = ae.Character
-			if aK and ae.Character == aK and ae.Humanoid.Health > 0 then
-				const aL = ae.Console
-				if aL then
-					aL.Log(`Anomaly ended; collecting dropped loot in {aE}`)
+
+const aK = aF == "BambooMinigame" and ar(aE, aF, aG) and U[aG] == true
+		if (aI or aJ or aK) and not V[aG] then
+			const aL = ae.Character
+			if aL and ae.Character == aL and ae.Humanoid.Health > 0 then
+				const aM = ae.Console
+				if aM then
+					aM.Log(`Anomaly ended; collecting dropped loot in {aE}`)
 				end
-				X = "Collecting anomaly loot"
-				f(aE, B, C, { PrioritizeSwapper = true })
+				Y = "Collecting anomaly loot"
+				const aN = { Field = aE, Folder = aG }
+				W = aN
+				const aO = f(aE, B, C, { PrioritizeSwapper = true, AllTokens = true })
+
+const aP = Context.Cancelled
+				table.clear(aC)
+				if aP then
+					aC.Cancelled = true
+				end
+				if aO then
+					V[aG] = true
+					if W == aN then
+						W = nil
+					end
+				end
 			end
 		end
 
@@ -56945,6 +56965,25 @@ if ar(aE, aF, aG) and not U[aG] and not aJ then
 			return "farm"
 		end
 		return true
+	end
+
+if W then
+		const aE = W
+		Y = "Collecting anomaly loot"
+		const aF = f(aE.Field, B, C, { PrioritizeSwapper = true, AllTokens = true })
+		const aG = Context.Cancelled
+		table.clear(aC)
+		if aG then
+			aC.Cancelled = true
+		end
+		if aF then
+			V[aE.Folder] = true
+			if W == aE then
+				W = nil
+			end
+			return true
+		end
+		return false
 	end
 
 const aE, aF, aG, aH, aI = ao()
@@ -56974,9 +57013,9 @@ const aL = az(aE, aK)
 		return aD(aL.field, aL.kind, aL.folder, aM)
 	elseif aA(aE, aK) then
 
-X = "Idle"
-	elseif X ~= "Idle (backpack full)" then
-		X = "Idle"
+Y = "Idle"
+	elseif Y ~= "Idle (backpack full)" then
+		Y = "Idle"
 	end
 	return true
 end
@@ -67392,7 +67431,7 @@ const ay = an.LootOnly
 
 for aB, aC in { ap.Sticker, az } do
 		for aD, aE in aC do
-			if ay and aC == az and not aA[aD] then
+			if ay and not an.LootAllTokens and aC == az and not aA[aD] then
 				continue
 			end
 
@@ -67450,7 +67489,7 @@ const aM = ah(aH.Name)
 			const aO = if aM then (aN / aM.TimerDur) else 0
 
 if
-				aN > 4
+				aN > 4 and not an.LootAllTokens
 				or aC and aO > aC
 				or aC and aO == aC and aD and aL >= aD
 				or not af(aI, an.Origin, an.Range)
@@ -68140,9 +68179,15 @@ local av, aw
 const ax = ao.NoFarm or ao.Avoid
 		or not af.balloons and not af.marks
 
-const ay= {
-		if ao.LootOnly then ap.ItemToken else ap.Token,
-	}
+const ay= {}
+	if ao.LootOnly then
+		table.insert(ay, ap.ItemToken)
+		if ao.LootAllTokens then
+			table.insert(ay, ap.Token)
+		end
+	else
+		table.insert(ay, ap.Token)
+	end
 
 if ao.LootTreats or af.honey_tokens then
 		table.insert(ay, ap.TreatToken)
@@ -68150,6 +68195,10 @@ if ao.LootTreats or af.honey_tokens then
 
 for az, aA in ay do
 		for aB, aC in aA do
+
+if ao.LootAllTokens and ao.LootOnly and aA == ap.Token and ap.ItemToken[aB] ~= nil then
+				continue
+			end
 			const aD = if typeof(aC) == "Vector3" then aC else aC.Pos
 
 if not ao.IgnoreHeight and math.abs(aD.Y - ar.Y) > 6 then

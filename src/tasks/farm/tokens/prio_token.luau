@@ -55,7 +55,7 @@ Manager.Add("prio_token", function(context)
 
 	for _, bucket in { field.Sticker, bucket_prio } do
 		for i, pos in bucket do
-			if loot_only and bucket == bucket_prio and not bucket_items[i] then
+			if loot_only and not context.LootAllTokens and bucket == bucket_prio and not bucket_items[i] then
 				continue
 			end
 
@@ -113,7 +113,7 @@ Manager.Add("prio_token", function(context)
 			const time_left_p = if tile then (time_left / tile.TimerDur) else 0
 
 			if
-				time_left > 4
+				time_left > 4 and not context.LootAllTokens
 				or nearest_time and time_left_p > nearest_time
 				or nearest_time and time_left_p == nearest_time and buff_dist and distance >= buff_dist
 				or not CheckRange(pos, context.Origin, context.Range)

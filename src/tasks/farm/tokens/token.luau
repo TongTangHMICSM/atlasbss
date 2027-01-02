@@ -27,9 +27,15 @@ const function get_token(
 	const skip_overlap = context.NoFarm or context.Avoid
 		or not StateConfig.balloons and not StateConfig.marks
 
-	const buckets: { Types.TokenBucket } = {
-		if context.LootOnly then field.ItemToken else field.Token,
-	}
+	const buckets: { Types.TokenBucket } = {}
+	if context.LootOnly then
+		table.insert(buckets, field.ItemToken)
+		if context.LootAllTokens then
+			table.insert(buckets, field.Token)
+		end
+	else
+		table.insert(buckets, field.Token)
+	end
 
 	if context.LootTreats or StateConfig.honey_tokens then
 		table.insert(buckets, field.TreatToken)
@@ -37,6 +43,10 @@ const function get_token(
 
 	for _, bucket in buckets do
 		for i, entry in bucket do
+			-- Item tokens are mirrored in Token. Sweep them once through ItemToken.
+			if context.LootAllTokens and context.LootOnly and bucket == field.Token and field.ItemToken[i] ~= nil then
+				continue
+			end
 			const pos = if typeof(entry) == "Vector3" then entry else entry.Pos
 
 			if not context.IgnoreHeight and math.abs(pos.Y - start_pos.Y) > 6 then

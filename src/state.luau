@@ -67,6 +67,8 @@ export type Context = {
 	IgnorePrioBuff: boolean?,
 	IgnoreHeight: boolean?,
 	LootOnly: boolean?,
+	--- LootOnly mode also sweeps ordinary token buckets, not just item tokens.
+	LootAllTokens: boolean?,
 	LootTreats: boolean?,
 	PrioritizeSwapper: boolean?,
 

@@ -35,7 +35,7 @@ const function collect_near(
 	field: string,
 	max_seconds: number,
 	quiet: number,
-	options: { PrioritizeSwapper: boolean?, DropsOnly: boolean? }?
+	options: { PrioritizeSwapper: boolean?, DropsOnly: boolean?, AllTokens: boolean? }?
 ): boolean
 	Field.Set(field)
 
@@ -43,6 +43,7 @@ const function collect_near(
 	local last_seen = start
 	const prioritize_swapper = options ~= nil and options.PrioritizeSwapper == true
 	const drops_only = options ~= nil and options.DropsOnly == true
+	const all_tokens = options ~= nil and options.AllTokens == true
 
 	while os.clock() - start < max_seconds and Heartbeat:Wait() do
 		--Farm clears the context, so a cancel that came during the wait has to be seen first
@@ -58,10 +59,11 @@ const function collect_near(
 
 		const loot_context = {
 			LootOnly = true,
+			LootAllTokens = all_tokens,
 			LootTreats = true,
-			IgnorePrio = not prioritize_swapper,
-			IgnorePrioBuff = true,
-			IgnoreTokenLink = true,
+			IgnorePrio = not prioritize_swapper and not all_tokens,
+			IgnorePrioBuff = not all_tokens,
+			IgnoreTokenLink = not all_tokens,
 			PrioritizeSwapper = prioritize_swapper,
 			SkipFlower = true,
 			SkipConvert = true,
