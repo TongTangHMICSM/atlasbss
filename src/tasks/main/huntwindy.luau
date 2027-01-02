@@ -10,6 +10,7 @@ const Listeners = require("@s/core/listeners")
 const Events = require("@s/remotes").Events
 const KeepAway = require("@s/features/keep_away")
 const Daily = require("@s/features/windy_daily")
+const WindyBlow = require("@s/features/windy_blow")
 const Player = require("@s/services").LocalPlayer
 
 --- Its hit reaches 4.5 studs, but it jumps
@@ -18,6 +19,7 @@ const RANGE = 45
 const MAX_DEATHS = 2
 const DEATH_PAUSE = 1800
 const LOOT_SECONDS = 8
+const BLOW_FOLLOW_RANGE = 9
 
 type Windy = { Root: BasePart, Field: string }
 
@@ -108,14 +110,21 @@ Manager.Add("huntwindy", function(context)
 		Field.Set(windy.Field)
 	end
 	const console = assert(State.Console)
-	console.Status(true, "Fighting Windy Bee in", windy.Field)
+	const luring_blow = WindyBlow.Needed()
+	console.Status(
+		true,
+		if luring_blow then "Getting blown away by Windy Bee in" else "Fighting Windy Bee in",
+		windy.Field
+	)
 
-	if Field.Find(State.Root.Position) == windy.Field and not KeepAway(windy.Root, RADIUS) then
-		return false
+	if not luring_blow then
+		if Field.Find(State.Root.Position) == windy.Field and not KeepAway(windy.Root, RADIUS) then
+			return false
+		end
+		context.Avoid = { [windy.Root] = RADIUS }
 	end
-	context.Avoid = { [windy.Root] = RADIUS }
 	context.Origin = windy.Root.Position
-	context.Range = RANGE
+	context.Range = if luring_blow then BLOW_FOLLOW_RANGE else RANGE
 	return "farm"
 end)
 
