@@ -11,6 +11,8 @@ const Events = require("@s/remotes").Events
 const KeepAway = require("@s/features/keep_away")
 const Daily = require("@s/features/windy_daily")
 const WindyBlow = require("@s/features/windy_blow")
+const WindyGust = require("@s/features/windy_gust")
+const Loot = require("@s/features/loot")
 const Player = require("@s/services").LocalPlayer
 
 --- Its hit reaches 4.5 studs, but it jumps
@@ -18,13 +20,12 @@ const RADIUS = 14
 const RANGE = 45
 const MAX_DEATHS = 2
 const DEATH_PAUSE = 1800
-const LOOT_SECONDS = 8
-const BLOW_FOLLOW_RANGE = 9
+const LOOT_SECONDS = 30
+const LOOT_QUIET = 3
 
 type Windy = { Root: BasePart, Field: string }
 
 local loot_field: string?
-local loot_until = 0
 local fighting: string?
 local deaths = 0
 local paused_until = 0
@@ -38,7 +39,6 @@ Listeners.Add(
 			return
 		end
 		loot_field = fighting
-		loot_until = os.clock() + LOOT_SECONDS
 		deaths = 0
 		Daily.Record()
 	end)
@@ -78,20 +78,27 @@ end
 
 Manager.Add("huntwindy", function(context)
 	const now = os.clock()
-	context.SkipConvert = true
-	context.SkipSprinklers = true
-	context.SkipMats = true
 	const looting = loot_field
-	if looting and now < loot_until then
+	if looting then
 		if State.FieldName ~= looting then
 			Field.Set(looting)
 		end
-		context.Loot = true
-		context.LootTreats = true
-		context.SkipFlower = true
-		return "farm"
+		const console = assert(State.Console)
+		console.Status(true, "Collecting Windy Bee loot in", looting)
+		-- Collect until every dropped reward token is gone for a quiet window.
+		-- This is synchronous so we only leave for Windy's next field afterwards.
+		if Loot(looting, LOOT_SECONDS, LOOT_QUIET, { PrioritizeSwapper = true, DropsOnly = true }) then
+			loot_field = nil
+		else
+			return true
+		end
 	end
-	loot_field = nil
+	-- Farm() inside Loot leaves its loot-only context behind; reset it before
+	-- configuring the fight or the next field's travel.
+	table.clear(context)
+	context.SkipConvert = true
+	context.SkipSprinklers = true
+	context.SkipMats = true
 
 	const max_kills = math.max(1, StateConfig.windy_max_kills or 1)
 	const degrade_limit = math.max(1, math.floor(StateConfig.windy_degrade_limit or 1))
@@ -111,20 +118,28 @@ Manager.Add("huntwindy", function(context)
 	end
 	const console = assert(State.Console)
 	const luring_blow = WindyBlow.Needed()
-	console.Status(
-		true,
-		if luring_blow then "Getting blown away by Windy Bee in" else "Fighting Windy Bee in",
-		windy.Field
-	)
-
-	if not luring_blow then
-		if Field.Find(State.Root.Position) == windy.Field and not KeepAway(windy.Root, RADIUS) then
+	if luring_blow then
+		-- Once inside the field, steer into the visible red gust area (or wait
+		-- at a safe ring around Windy Bee until it appears). Outside
+		-- the field let the normal pathfinder bring us there first.
+		if Field.Find(State.Root.Position) == windy.Field then
+			const status = WindyGust.Guide(windy.Root, windy.Field)
+			console.Status(true, status, windy.Field)
 			return false
 		end
-		context.Avoid = { [windy.Root] = RADIUS }
+		console.Status(true, "Getting blown away by Windy Bee in", windy.Field)
+		context.Origin = windy.Root.Position
+		context.Range = RANGE
+		return "farm"
 	end
+
+	console.Status(true, "Fighting Windy Bee in", windy.Field)
+	if Field.Find(State.Root.Position) == windy.Field and not KeepAway(windy.Root, RADIUS) then
+		return false
+	end
+	context.Avoid = { [windy.Root] = RADIUS }
 	context.Origin = windy.Root.Position
-	context.Range = if luring_blow then BLOW_FOLLOW_RANGE else RANGE
+	context.Range = RANGE
 	return "farm"
 end)
 

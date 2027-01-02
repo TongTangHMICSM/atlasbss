@@ -11,11 +11,15 @@ const CheckRange = require("@s/tasks/farm/utils/check_range")
 const Farm = require("@s/tasks").Farm
 
 const LOOT_BUCKETS = { "Token", "BuffToken", "TreatToken", "PriorityToken", "PriorityTokenLoot", "TokenLink", "ItemToken" }
+--- Buckets used by dropped rewards. Loot-only token collection targets these,
+--- unlike ambient honey/pollen tokens in `Token` and ability buffs.
+const DROP_BUCKETS = { "ItemToken", "Sticker", "TreatToken" }
 
-const function has_loot(field: string): boolean
+const function has_loot(field: string, drops_only: boolean?): boolean
 	const bucket = (Items.Field :: any)[field]
 	if bucket then
-		for _, name in LOOT_BUCKETS do
+		const names = if drops_only then DROP_BUCKETS else LOOT_BUCKETS
+		for _, name in names do
 			if bucket[name] and next(bucket[name]) ~= nil then
 				return true
 			end
@@ -31,13 +35,14 @@ const function collect_near(
 	field: string,
 	max_seconds: number,
 	quiet: number,
-	options: { PrioritizeSwapper: boolean? }?
+	options: { PrioritizeSwapper: boolean?, DropsOnly: boolean? }?
 ): boolean
 	Field.Set(field)
 
 	const start = os.clock()
 	local last_seen = start
 	const prioritize_swapper = options ~= nil and options.PrioritizeSwapper == true
+	const drops_only = options ~= nil and options.DropsOnly == true
 
 	while os.clock() - start < max_seconds and Heartbeat:Wait() do
 		--Farm clears the context, so a cancel that came during the wait has to be seen first
@@ -70,7 +75,7 @@ const function collect_near(
 			return false
 		end
 
-		if has_loot(field) then
+		if has_loot(field, drops_only) then
 			last_seen = os.clock()
 		elseif os.clock() - last_seen > quiet then
 			break

@@ -63,7 +63,7 @@ return UI.Tab("Quests", "rbxassetid://10709781824", {
 		UI.Switch("Do Duped Tokens", "quest_duped_tokens", false),
 		UI.Switch("Do Wind Shrine", "quest_windshrine", false),
 		UI.Switch("Get Blown Away By Windy Bee", "quest_windy_blow", false, {
-			Tooltip = "While Auto Kill Windy Bee is active, shadows Wild Windy Bee at close range so its blown-away skill counts toward an active quest. Normal avoidance returns when the task completes.",
+			Tooltip = "While Auto Kill Windy Bee is active, prepares near Windy Bee and enters its red gust warning without standing underneath it. Normal avoidance returns when the quest completes.",
 		}),
 		UI.Switch("Do Memory Match", "quest_memory_match", true),
 		UI.Switch("Share Jelly Beans", "quest_share_beans", false),
