@@ -145,6 +145,7 @@ const function on_event(name: string, t: unknown): ...unknown
 				Bucket2 = bucket2,
 				ItemName = item_names[icon],
 				TokenName = token_names[icon],
+				Icon = icon,
 				IsAbilityToken = token_names[icon] ~= nil and ability_names[token_names[icon] :: string] == true,
 			}
 			TokensIdMap[id] = token_info

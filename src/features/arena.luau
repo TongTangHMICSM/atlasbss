@@ -18,7 +18,12 @@ export type ArenaPlace = {
 	read Radius: number,
 	read WalkSpeed: number,
 }
-export type FightResult = "won" | "died" | "stopped" | "gone"
+export type FightResult = "won" | "died" | "stopped" | "gone" | "spared"
+
+export type FightOptions = {
+	--- Return true to stop fighting without treating the boss as defeated or gone.
+	read StopWhen: (() -> boolean)?,
+}
 
 const THINK_SECONDS = 0.2
 const AIM_KEEP = 40
@@ -73,7 +78,7 @@ const function Entrance(place: ArenaPlace, spawner: Vector3, distance: number): 
 	return best
 end
 
-const function Fight(place: ArenaPlace, name: string, boss: Model): FightResult
+const function Fight(place: ArenaPlace, name: string, boss: Model, options: FightOptions?): FightResult
 	const root = boss:FindFirstChild("HumanoidRootPart") or boss.PrimaryPart
 	if not root or not root:IsA("BasePart") then
 		return "gone"
@@ -91,6 +96,9 @@ const function Fight(place: ArenaPlace, name: string, boss: Model): FightResult
 			return "stopped"
 		elseif os.clock() - started > MAX_SECONDS then
 			return "gone"
+		elseif options and options.StopWhen and options.StopWhen() then
+			State.Humanoid:Move(Vector3.zero, false)
+			return "spared"
 		end
 
 		const now = os.clock()

@@ -155,6 +155,15 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 
 	UI.Folder("Beesmas", {
 		UI.Switch("Auto Snowbear", "snowbear", false),
+		UI.Switch("Stop Killing At Level", "snowbear_stop", false, {
+			Indent = true,
+			Tooltip = "At the selected level or higher, stop at half health instead of defeating the Snowbear",
+		}),
+		UI.Slider("Stop Killing Level", "snowbear_stop_level", 1, 100, 10, {
+			Indent = true,
+			ShowIf = { Id = "snowbear_stop" },
+			Tooltip = "Collects the Snowflake drops and lets the Snowbear melt instead of killing it",
+		}),
 		UI.Switch("Auto Robo Party", "roboparty", false),
 		UI.Switch("Auto Spawn Robo Party", "roboparty_spawn", false, {
 			Indent = true,
