@@ -694,6 +694,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local bamboo_launch_pending: string? = nil
 	local grow_focus: Vector3? = nil
 	local grow_hold_until = 0
+	local bamboo_growing = false
 	local sprinkler_placed = false
 	local sprinkler_attempts = 0
 	local climb: any = nil
@@ -881,6 +882,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					end
 				end
 			end
+			bamboo_growing = growing
 			if growing then
 				Field.Farm(field_name)
 			end
@@ -920,67 +922,7 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		end
 		local target, action
 		if kind == "BambooMinigame" then
-			const time_left = Bamboo.TimeLeft()
-			const emergency = time_left ~= nil and time_left <= EMERGENCY_PEAK_SECONDS
-			-- Never trust cached shoot state while the character is physically on
-			-- the field floor. This is a second guard at the planning boundary:
-			-- ground jumps are ordinary jumps and can only start from the floor.
-			const on_field_floor = root.Position.Y <= zone.Position.Y + 3
-			const plan_from_name = if on_field_floor then nil else bamboo_support_name
-			const plan_from_y = if on_field_floor then root.Position.Y else bamboo_support_y
-			if emergency then
-				-- Near the end of the round: give up remaining shoot tokens
-				-- and take the shortest route to the peak token.
-				target, action = Plan.bamboo_target(nodes, plan_from_name, plan_from_y)
-			else
-				if not climb.route then
-					const route = Plan.bamboo_tour(nodes, climb.visited, plan_from_name, plan_from_y)
-					if route then
-						climb.route = route
-						climb.route_index = 1
-					end
-				end
-				if climb.route and climb.route_index then
-					const wanted = climb.route[climb.route_index]
-					if wanted then
-						for _, node in ipairs(nodes) do
-							if node.solid and node.name == wanted then
-								target = node.position
-								action = "Jump to Bamboo Shoot"
-								break
-							end
-						end
-					end
-					if not target then
-						climb.route = nil
-						climb.route_index = nil
-					end
-				end
-				if not target and next(climb.visited) ~= nil then
-					-- Current partial tour has no continuation; re-plan from here
-					-- without discarding shoots whose tokens were already collected.
-					const route = Plan.bamboo_tour(nodes, climb.visited, plan_from_name, plan_from_y)
-					if route then
-						climb.route = route
-						climb.route_index = 1
-						for _, node in ipairs(nodes) do
-							if node.solid and node.name == route[1] then
-								target = node.position
-								action = "Jump to Bamboo Shoot"
-								break
-							end
-						end
-					end
-				end
-				if not target then
-					target, action = Plan.bamboo_target(nodes, plan_from_name, plan_from_y)
-				end
-			end
-		else
-			if kind == "BambooMinigame" and #nodes == 0 then
-				target = Vector3.new(zone_info.Position.X, zone_info.Position.Y + 3, zone_info.Position.Z)
-				action = "Grow Bamboo Field"
-			else
+			if bamboo_growing then
 				target, action = Plan.point(
 					kind,
 					zone_info,
@@ -988,9 +930,81 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 					nodes,
 					good,
 					safe,
-					StateConfig.anomalies_tenacious
+					StateConfig.anomalies_tenacious,
+					true
 				)
+				if not target then
+					target = Vector3.new(zone_info.Position.X, zone_info.Position.Y + 3, zone_info.Position.Z)
+					action = "Grow Bamboo Field"
+				end
+			else
+				const time_left = Bamboo.TimeLeft()
+				const emergency = time_left ~= nil and time_left <= EMERGENCY_PEAK_SECONDS
+				-- Never trust cached shoot state while the character is physically on
+				-- the field floor. This is a second guard at the planning boundary:
+				-- ground jumps are ordinary jumps and can only start from the floor.
+				const on_field_floor = root.Position.Y <= zone.Position.Y + 3
+				const plan_from_name = if on_field_floor then nil else bamboo_support_name
+				const plan_from_y = if on_field_floor then root.Position.Y else bamboo_support_y
+				if emergency then
+				-- Near the end of the round: give up remaining shoot tokens
+				-- and take the shortest route to the peak token.
+					target, action = Plan.bamboo_target(nodes, plan_from_name, plan_from_y)
+				else
+					if not climb.route then
+						const route = Plan.bamboo_tour(nodes, climb.visited, plan_from_name, plan_from_y)
+						if route then
+							climb.route = route
+							climb.route_index = 1
+						end
+					end
+					if climb.route and climb.route_index then
+						const wanted = climb.route[climb.route_index]
+						if wanted then
+							for _, node in ipairs(nodes) do
+								if node.solid and node.name == wanted then
+									target = node.position
+									action = "Jump to Bamboo Shoot"
+									break
+								end
+							end
+						end
+						if not target then
+							climb.route = nil
+							climb.route_index = nil
+						end
+					end
+					if not target and next(climb.visited) ~= nil then
+						-- Current partial tour has no continuation; re-plan from here
+						-- without discarding shoots whose tokens were already collected.
+						const route = Plan.bamboo_tour(nodes, climb.visited, plan_from_name, plan_from_y)
+						if route then
+							climb.route = route
+							climb.route_index = 1
+							for _, node in ipairs(nodes) do
+								if node.solid and node.name == route[1] then
+									target = node.position
+									action = "Jump to Bamboo Shoot"
+									break
+								end
+							end
+						end
+					end
+					if not target then
+						target, action = Plan.bamboo_target(nodes, plan_from_name, plan_from_y)
+					end
+				end
 			end
+		else
+			target, action = Plan.point(
+				kind,
+				zone_info,
+				me,
+				nodes,
+				good,
+				safe,
+				StateConfig.anomalies_tenacious
+			)
 			if kind == "BrambleAnomaly" then
 				-- Rose brambles: keep moving for ability tokens instead of
 				-- standing beside a bramble. Evade waves/pulses first.

@@ -154,7 +154,8 @@ const function point(
 	nodes: { AnomalyNode },
 	good: number?,
 	safe: ((Vector3) -> boolean)?,
-	tenacious: boolean?
+	tenacious: boolean?,
+	grow_only: boolean?
 ): (Vector3?, string?)
 	const is_safe = safe or function()
 		return true
@@ -176,7 +177,7 @@ const function point(
 
 	if kind == "BambooMinigame" then
 		for _, node in nodes do
-			if not node.locked and not node.solid and node.position.Y <= me.Y + 8 then
+			if not node.locked and not node.solid and (grow_only or node.position.Y <= me.Y + 8) then
 				const progress = (node.meter or 0) / math.max(1, node.need or 1)
 				consider(
 					Vector3.new(node.position.X, me.Y, node.position.Z),
@@ -186,7 +187,7 @@ const function point(
 			end
 		end
 
-		if not best then
+		if not best and not grow_only then
 			for _, node in nodes do
 				const rise = node.position.Y - me.Y
 				if node.solid and rise >= -5 and rise <= 26 then

@@ -55061,94 +55061,95 @@ const function h(
 	m,
 	n,
 	o,
-	p
+	p,
+	q
 )
-const q = o or function()
+const r = o or function()
 		return true
 	end
 
-local r
 local s
 local t
+local u
 
-const function u(v, w, x)
-		if not c(k, v, 2) or not q(v) then
+const function v(w, x, y)
+		if not c(k, w, 2) or not r(w) then
 			return
 		end
 
-if not s or w > s then
-			r, s, t = v, w, x
+if not t or x > t then
+			s, t, u = w, x, y
 		end
 	end
 
 if i == "BambooMinigame" then
-		for v, w in m do
-			if not w.locked and not w.solid and w.position.Y <= l.Y + 8 then
-				const x = (w.meter or 0) / math.max(1, w.need or 1)
-				u(
-					Vector3.new(w.position.X, l.Y, w.position.Z),
-					1000 + x * 30 - ai(l, w.position),
+		for w, x in m do
+			if not x.locked and not x.solid and (q or x.position.Y <= l.Y + 8) then
+				const y = (x.meter or 0) / math.max(1, x.need or 1)
+				v(
+					Vector3.new(x.position.X, l.Y, x.position.Z),
+					1000 + y * 30 - ai(l, x.position),
 					"Grow Bamboo Shoot"
 				)
 			end
 		end
 
-if not r then
-			for v, w in m do
-				const x = w.position.Y - l.Y
-				if w.solid and x >= -5 and x <= 26 then
-					u(
-						w.position,
-						x * 5 - ai(l, w.position),
-						if x > 2 then "Jump to Bamboo Shoot" else "Stand on Bamboo Shoot"
+if not s and not q then
+			for w, x in m do
+				const y = x.position.Y - l.Y
+				if x.solid and y >= -5 and y <= 26 then
+					v(
+						x.position,
+						y * 5 - ai(l, x.position),
+						if y > 2 then "Jump to Bamboo Shoot" else "Stand on Bamboo Shoot"
 					)
 				end
 			end
 		end
 	elseif i == "BrambleAnomaly" then
-		const v = k.Position.Y + 3
-		for w, x in m do
-			if x.up then
-				const y = (x.meter or 0) / math.max(1, x.need or 1)
-				const z = if p and x.tenacious then 1000 else 0
-				u(
-					Vector3.new(x.position.X, v, x.position.Z),
-					z + y * 30 - ai(l, x.position),
-					"Gather pollen beside " .. (if x.tenacious then "Tenacious Bramble" else "Bramble")
+		const w = k.Position.Y + 3
+		for x, y in m do
+			if y.up then
+				const z = (y.meter or 0) / math.max(1, y.need or 1)
+				const A = if p and y.tenacious then 1000 else 0
+				v(
+					Vector3.new(y.position.X, w, y.position.Z),
+					A + z * 30 - ai(l, y.position),
+					"Gather pollen beside " .. (if y.tenacious then "Tenacious Bramble" else "Bramble")
 				)
 			end
 		end
 	elseif i == "SunflowerBeamsAnomaly" then
-		const function v(w)
-return q(w) and f(w, m, n)
+		const function w(x)
+return r(x) and f(x, m, n)
 		end
 
-for w, x in m do
-			if e(x.index, n) and x.on then
-				for y = 0, 12 do
-					const z = y * math.pi / 6
-					const A = if y == 0 then 0 else math.max(0, (x.radius or 13.5) - 5)
-					const B = Vector3.new(
-						x.position.X + math.cos(z) * A,
+for x, y in m do
+			if e(y.index, n) and y.on then
+				for z = 0, 12 do
+					const A = z * math.pi / 6
+					const B = if z == 0 then 0 else math.max(0, (y.radius or 13.5) - 5)
+					const C = Vector3.new(
+						y.position.X + math.cos(A) * B,
 						k.Position.Y + 3,
-						x.position.Z + math.sin(z) * A
+						y.position.Z + math.sin(A) * B
 					)
-					if v(B) then
-						u(B, 100 - ai(l, B), "Gather in white Sunflower Beam")
+					if w(C) then
+						v(C, 100 - ai(l, C), "Gather in white Sunflower Beam")
 					end
 				end
 			end
 		end
 
-if not r then
-			const w = g(k, l, v)
-			if w then
-				u(w, -100, "Avoid red Sunflower Beams")
+if not s then
+			const x = g(k, l, w)
+			if x then
+				v(x, -100, "Avoid red Sunflower Beams")
 			end
 		end
 	end
 
-return r, t
+return s, u
 end
 
 const function i(
@@ -56175,44 +56176,45 @@ local Z = 0
 local aP
 local aQ = 0
 	local aR = false
-	local aS = 0
-	local aT
+	local aS = false
+	local aT = 0
+	local aU
 if ay == "BambooMinigame" then
-		const aU = c.RoundId()
-		aT = W[az]
-		if not aT or aT.round_id ~= aU then
-			aT = {
-				round_id = aU,
+		const aV = c.RoundId()
+		aU = W[az]
+		if not aU or aU.round_id ~= aV then
+			aU = {
+				round_id = aV,
 				visited = {},
 				touring = false,
 				route = nil,
 				route_index = nil,
 			}
-			W[az] = aT
+			W[az] = aU
 		end
 	end
-	const function aU(
-		aV,
+	const function aV(
 		aW,
 		aX,
 		aY,
-		aZ
+		aZ,
+		a_
 )
-local a_
-local a0 = math.huge
-		for a1, a2 in ipairs(aV) do
-			if a2.solid and a2.name then
-				const a3 = aW.Y - a2.position.Y
-				if (aY == nil or a3 >= aY) and (aZ == nil or a3 <= aZ) then
-					const a4, a5 = a2.position.X - aW.X, a2.position.Z - aW.Z
-					const a6 = math.sqrt(a4 * a4 + a5 * a5)
-					if a6 <= aX and a6 < a0 then
-						a_, a0 = a2, a6
+local a0
+local a1 = math.huge
+		for a2, a3 in ipairs(aW) do
+			if a3.solid and a3.name then
+				const a4 = aX.Y - a3.position.Y
+				if (aZ == nil or a4 >= aZ) and (a_ == nil or a4 <= a_) then
+					const a5, a6 = a3.position.X - aX.X, a3.position.Z - aX.Z
+					const a7 = math.sqrt(a5 * a5 + a6 * a6)
+					if a7 <= aY and a7 < a1 then
+						a0, a1 = a3, a7
 					end
 				end
 			end
 		end
-		return a_
+		return a0
 	end
 
 while aE() and os.clock() - aI < s do
@@ -56230,67 +56232,67 @@ break
 		if aD.Position.Y < aA.Position.Y - 12 then
 			break
 		end
-		if not aR then
-			aS += 1
+		if not aS then
+			aT += 1
 			if aG then
 				aG.Status(true, `Anomaly: placing sprinkler for {aH}`)
 			end
-			if h.PlaceAt(aA.Position) or aS >= 3 or not aE() then
-				aR = true
+			if h.PlaceAt(aA.Position) or aT >= 3 or not aE() then
+				aS = true
 			end
 		end
 
-const aV, aW = aq(ay, az)
-		if not aV then
+const aW, aX = aq(ay, az)
+		if not aW then
 			break
 		end
 
 if ay == "BambooMinigame" then
 
 if aD.Position.Y <= aA.Position.Y + 3 then
-				if aM ~= nil and aT.touring then
-					aT.route = nil
-					aT.route_index = nil
+				if aM ~= nil and aU.touring then
+					aU.route = nil
+					aU.route_index = nil
 				end
 				aM = nil
 				aN = aD.Position.Y
 				aO = nil
 				_ = nil
 			end
-			const aX = aC:GetState()
-			const aY = aX == Enum.HumanoidStateType.Running
-				or aX == Enum.HumanoidStateType.Landed
-			const aZ = aY
+			const aY = aC:GetState()
+			const aZ = aY == Enum.HumanoidStateType.Running
+				or aY == Enum.HumanoidStateType.Landed
+			const a_ = aZ
 				or (
 					aC.FloorMaterial ~= Enum.Material.Air
-					and aX ~= Enum.HumanoidStateType.Freefall
-					and aX ~= Enum.HumanoidStateType.Jumping
+					and aY ~= Enum.HumanoidStateType.Freefall
+					and aY ~= Enum.HumanoidStateType.Jumping
 				)
-			if aZ then
-				local a_
-local a0 = math.huge
-				for a1, a2 in ipairs(aV) do
-					if a2.solid and a2.name and math.abs(a2.position.Y - aD.Position.Y) <= 4 then
-						const a3, a4 = a2.position.X - aD.Position.X, a2.position.Z - aD.Position.Z
-						const a5 = math.sqrt(a3 * a3 + a4 * a4)
-						if a5 <= 5.5 and a5 < a0 then
-							a_, a0 = a2, a5
+			if a_ then
+				local a0
+local a1 = math.huge
+				for a2, a3 in ipairs(aW) do
+					if a3.solid and a3.name and math.abs(a3.position.Y - aD.Position.Y) <= 4 then
+						const a4, a5 = a3.position.X - aD.Position.X, a3.position.Z - aD.Position.Z
+						const a6 = math.sqrt(a4 * a4 + a5 * a5)
+						if a6 <= 5.5 and a6 < a1 then
+							a0, a1 = a3, a6
 						end
 					end
 				end
-				if a_ then
-					if a_.name ~= aM then
+				if a0 then
+					if a0.name ~= aM then
 						aO = nil
 						_ = nil
 					end
-					aM = a_.name
-					aN = a_.position.Y
+					aM = a0.name
+					aN = a0.position.Y
 				else
-					if aY then
-						if aT.touring and aM ~= nil then
+					if aZ then
+						if aU.touring and aM ~= nil then
 
-aT.route = nil
-							aT.route_index = nil
+aU.route = nil
+							aU.route_index = nil
 						end
 						aO = nil
 						aM = nil
@@ -56300,23 +56302,23 @@ aT.route = nil
 				end
 			end
 
-const a_ = aD.AssemblyLinearVelocity.Y
-			if a_ > 100 then
-				local a0 = _
-				if a0 == nil then
-					const a1 = aU(aV, aD.Position, 6, -10, 12)
-					a0 = a1 and a1.name
+const a0 = aD.AssemblyLinearVelocity.Y
+			if a0 > 100 then
+				local a1 = _
+				if a1 == nil then
+					const a2 = aV(aW, aD.Position, 6, -10, 12)
+					a1 = a2 and a2.name
 				end
-				if a0 ~= nil then
+				if a1 ~= nil then
 					_ = nil
-					if aT.touring then
-						if aT.route and aT.route_index and aT.route[aT.route_index] == a0 then
-							aT.route_index += 1
+					if aU.touring then
+						if aU.route and aU.route_index and aU.route[aU.route_index] == a1 then
+							aU.route_index += 1
 						else
-							aT.route = nil
-							aT.route_index = nil
+							aU.route = nil
+							aU.route_index = nil
 						end
-						aT.visited[a0] = true
+						aU.visited[a1] = true
 					end
 				end
 			end
@@ -56335,236 +56337,249 @@ end
 		end
 
 if ay == "BambooMinigame" then
-			local aX = #aV == 0
-			if not aX then
-				for aY, aZ in aV do
-					if not aZ.locked or not aZ.solid then
-						aX = true
+			local aY = #aW == 0
+			if not aY then
+				for aZ, a_ in aW do
+					if not a_.locked or not a_.solid then
+						aY = true
 						break
 					end
 				end
 			end
-			if aX then
+			aR = aY
+			if aY then
 				b.Farm(ax)
 			end
-			if not aT.touring then
+			if not aU.touring then
 
-aT.touring = true
-				aT.visited = {}
-				aT.route = nil
-				aT.route_index = nil
+aU.touring = true
+				aU.visited = {}
+				aU.route = nil
+				aU.route_index = nil
 			end
 		end
 
-const aX = {
+const aY = {
 			tostring(az:GetAttribute"Level"),
 			tostring(az:GetAttribute"RosebudLevel"),
 			tostring(az:GetAttribute"Meter"),
 			tostring(az:GetAttribute"Score"),
 		}
-		for aY, aZ in aV do
-			table.insert(aX, `{tostring(aZ.meter)}:{tostring(aZ.solid)}:{tostring(aZ.up)}`)
+		for aZ, a_ in aW do
+			table.insert(aY, `{tostring(a_.meter)}:{tostring(a_.solid)}:{tostring(a_.up)}`)
 		end
 		if ay == "BambooMinigame" then
-			table.insert(aX, `support:{tostring(aM)}:{tostring(aN)}`)
+			table.insert(aY, `support:{tostring(aM)}:{tostring(aN)}`)
 		end
-		const aY = table.concat(aX, "|")
-		const aZ = os.clock()
-		if aY ~= aL then
-			aL, aK = aY, aZ
-		elseif aZ - aK > t then
+		const aZ = table.concat(aY, "|")
+		const a_ = os.clock()
+		if aZ ~= aL then
+			aL, aK = aZ, a_
+		elseif a_ - aK > t then
 			break
 		end
 
-const a_ = aD.Position
-		const a0 = function()
+const a0 = aD.Position
+		const a1 = function()
 			return true
 		end
-		local a1, a2
+		local a2, a3
 		if ay == "BambooMinigame" then
-			const a3 = c.TimeLeft()
-			const a4 = a3 ~= nil and a3 <= D
-
-const a5 = aD.Position.Y <= aA.Position.Y + 3
-			const a6 = if a5 then nil else aM
-			const a7 = if a5 then aD.Position.Y else aN
-			if a4 then
-
-a1, a2 = n.bamboo_target(aV, a6, a7)
+			if aR then
+				a2, a3 = n.point(
+					ay,
+					aF,
+					a0,
+					aW,
+					aX,
+					a1,
+					ad.anomalies_tenacious,
+					true
+				)
+				if not a2 then
+					a2 = Vector3.new(aF.Position.X, aF.Position.Y + 3, aF.Position.Z)
+					a3 = "Grow Bamboo Field"
+				end
 			else
-				if not aT.route then
-					const a8 = n.bamboo_tour(aV, aT.visited, a6, a7)
-					if a8 then
-						aT.route = a8
-						aT.route_index = 1
-					end
-				end
-				if aT.route and aT.route_index then
-					const a8 = aT.route[aT.route_index]
-					if a8 then
-						for a9, ba in ipairs(aV) do
-							if ba.solid and ba.name == a8 then
-								a1 = ba.position
-								a2 = "Jump to Bamboo Shoot"
-								break
-							end
-						end
-					end
-					if not a1 then
-						aT.route = nil
-						aT.route_index = nil
-					end
-				end
-				if not a1 and next(aT.visited) ~= nil then
+				const a4 = c.TimeLeft()
+				const a5 = a4 ~= nil and a4 <= D
 
-const a8 = n.bamboo_tour(aV, aT.visited, a6, a7)
-					if a8 then
-						aT.route = a8
-						aT.route_index = 1
-						for a9, ba in ipairs(aV) do
-							if ba.solid and ba.name == a8[1] then
-								a1 = ba.position
-								a2 = "Jump to Bamboo Shoot"
-								break
+const a6 = aD.Position.Y <= aA.Position.Y + 3
+				const a7 = if a6 then nil else aM
+				const a8 = if a6 then aD.Position.Y else aN
+				if a5 then
+
+a2, a3 = n.bamboo_target(aW, a7, a8)
+				else
+					if not aU.route then
+						const a9 = n.bamboo_tour(aW, aU.visited, a7, a8)
+						if a9 then
+							aU.route = a9
+							aU.route_index = 1
+						end
+					end
+					if aU.route and aU.route_index then
+						const a9 = aU.route[aU.route_index]
+						if a9 then
+							for ba, bb in ipairs(aW) do
+								if bb.solid and bb.name == a9 then
+									a2 = bb.position
+									a3 = "Jump to Bamboo Shoot"
+									break
+								end
+							end
+						end
+						if not a2 then
+							aU.route = nil
+							aU.route_index = nil
+						end
+					end
+					if not a2 and next(aU.visited) ~= nil then
+
+const a9 = n.bamboo_tour(aW, aU.visited, a7, a8)
+						if a9 then
+							aU.route = a9
+							aU.route_index = 1
+							for ba, bb in ipairs(aW) do
+								if bb.solid and bb.name == a9[1] then
+									a2 = bb.position
+									a3 = "Jump to Bamboo Shoot"
+									break
+								end
 							end
 						end
 					end
-				end
-				if not a1 then
-					a1, a2 = n.bamboo_target(aV, a6, a7)
+					if not a2 then
+						a2, a3 = n.bamboo_target(aW, a7, a8)
+					end
 				end
 			end
 		else
-			if ay == "BambooMinigame" and #aV == 0 then
-				a1 = Vector3.new(aF.Position.X, aF.Position.Y + 3, aF.Position.Z)
-				a2 = "Grow Bamboo Field"
-			else
-				a1, a2 = n.point(
-					ay,
-					aF,
-					a_,
-					aV,
-					aW,
-					a0,
-					ad.anomalies_tenacious
-				)
-			end
+			a2, a3 = n.point(
+				ay,
+				aF,
+				a0,
+				aW,
+				aX,
+				a1,
+				ad.anomalies_tenacious
+			)
 			if ay == "BrambleAnomaly" then
 
-const a3= {}
-				for a4, a5 in ipairs(aV) do
-					if a5.name then
-						a3[a5.name] = a5.position
+const a4= {}
+				for a5, a6 in ipairs(aW) do
+					if a6.name then
+						a4[a6.name] = a6.position
 					end
 				end
-				const a4 = d.EvadeDirection(aD.Position, a3)
-				if a4 then
-					a1 = Vector3.new(
-						aD.Position.X + a4.X * d.EvadeStep,
+				const a5 = d.EvadeDirection(aD.Position, a4)
+				if a5 then
+					a2 = Vector3.new(
+						aD.Position.X + a5.X * d.EvadeStep,
 						aF.Position.Y + 3,
-						aD.Position.Z + a4.Z * d.EvadeStep
+						aD.Position.Z + a5.Z * d.EvadeStep
 					)
-					a2 = "Dodge Bramble attack"
+					a3 = "Dodge Bramble attack"
 				else
-					const a5, a6 = au(aD.Position)
-					if a5 then
-						a1 = Vector3.new(a5.X, aF.Position.Y + 3, a5.Z)
-						a2 = `Collecting ability token ({a6})`
+					const a6, a7 = au(aD.Position)
+					if a6 then
+						a2 = Vector3.new(a6.X, aF.Position.Y + 3, a6.Z)
+						a3 = `Collecting ability token ({a7})`
 					end
 				end
 			end
 		end
 
 if
-			a1
+			a2
 			and not n.path_clear(
 				aF,
-				a_,
-				a1,
-				if ay == "SunflowerBeamsAnomaly" then aV else nil,
-				aW,
-				a0
+				a0,
+				a2,
+				if ay == "SunflowerBeamsAnomaly" then aW else nil,
+				aX,
+				a1
 			)
 		then
-			a1, a2 = nil, "Waiting for a clear anomaly path"
+			a2, a3 = nil, "Waiting for a clear anomaly path"
 		end
 
 if aG then
-			aG.Status(true, `Anomaly: {a2 or `waiting for {aH} targets`}`)
+			aG.Status(true, `Anomaly: {a3 or `waiting for {aH} targets`}`)
 		end
-		X = a2 or `Waiting for {aH} targets`
+		X = a3 or `Waiting for {aH} targets`
 
-if a1 then
+if a2 then
 			if
 				ay == "BambooMinigame"
-				and (a2 == "Grow Bamboo Shoot" or a2 == "Grow Bamboo Field")
+				and (a3 == "Grow Bamboo Shoot" or a3 == "Grow Bamboo Field")
 			then
-				const a3, a4 = a1.X - aD.Position.X, a1.Z - aD.Position.Z
-				const a5 = math.sqrt(a3 * a3 + a4 * a4)
-				if a5 > 3 or aC.FloorMaterial == Enum.Material.Air then
-					aC:MoveTo(a1)
+				const a4, a5 = a2.X - aD.Position.X, a2.Z - aD.Position.Z
+				const a6 = math.sqrt(a4 * a4 + a5 * a5)
+				if a6 > 3 or aC.FloorMaterial == Enum.Material.Air then
+					aC:MoveTo(a2)
 				else
 					aC:Move(Vector3.zero, false)
-					if not aP or (aP - a1).Magnitude > 2 then
-						aP = a1
-						aQ = aZ + F
+					if not aP or (aP - a2).Magnitude > 2 then
+						aP = a2
+						aQ = a_ + F
 					end
 
 g{
-						Origin = a1,
+						Origin = a2,
 						Range = E,
 						OneSprinkler = aA.Position,
 						SkipConvert = true,
 						SkipSprinklers = true,
-						SkipFlower = aZ < aQ or nil,
+						SkipFlower = a_ < aQ or nil,
 					}
 end
-			elseif ay == "BambooMinigame" and a2 == "Jump to Bamboo Shoot" then
-				const a3 = aD.AssemblyLinearVelocity.Y
-				const a4 = aD.AssemblyLinearVelocity
-				const a5 = math.sqrt(a4.X * a4.X + a4.Z * a4.Z)
-				const a6 = aC:GetState()
-				const a7 = a6 == Enum.HumanoidStateType.Running
-					or a6 == Enum.HumanoidStateType.Landed
+			elseif ay == "BambooMinigame" and a3 == "Jump to Bamboo Shoot" then
+				const a4 = aD.AssemblyLinearVelocity.Y
+				const a5 = aD.AssemblyLinearVelocity
+				const a6 = math.sqrt(a5.X * a5.X + a5.Z * a5.Z)
+				const a7 = aC:GetState()
+				const a8 = a7 == Enum.HumanoidStateType.Running
+					or a7 == Enum.HumanoidStateType.Landed
 
-const a8 = if aD.Position.Y > aA.Position.Y + 3
-					then aU(aV, aD.Position, 6, -1.5, 2.5)
+const a9 = if aD.Position.Y > aA.Position.Y + 3
+					then aV(aW, aD.Position, 6, -1.5, 2.5)
 					else nil
-				const a9 = if a8 then a8.name else aM
-				const ba = a9 ~= nil
-				const bb = math.abs(a3) < 30
+				const ba = if a9 then a9.name else aM
+				const bb = ba ~= nil
+				const bc = math.abs(a4) < 30
 					and (
 						aC.FloorMaterial ~= Enum.Material.Air
-						or (a7 and math.abs(a3) < 20)
+						or (a8 and math.abs(a4) < 20)
 					)
-				if bb and ba then
+				if bc and bb then
 
-if a5 > 18 then
+if a6 > 18 then
 
 _ = nil
-						aC:Move(Vector3.new(-a4.X, 0, -a4.Z).Unit, false)
+						aC:Move(Vector3.new(-a5.X, 0, -a5.Z).Unit, false)
 					else
-						_ = a9
-						if aO ~= a9 or aZ - Z > 0.08 then
+						_ = ba
+						if aO ~= ba or a_ - Z > 0.08 then
 							m.Jump()
-							aJ = aZ
-							aO = a9
-							Z = aZ
+							aJ = a_
+							aO = ba
+							Z = a_
 						end
 						aC:Move(Vector3.zero, false)
 					end
-				elseif bb then
+				elseif bc then
 					_ = nil
-					if aZ - aJ > 1.2 then
+					if a_ - aJ > 1.2 then
 						m.Jump()
-						aJ = aZ
+						aJ = a_
 					end
-					aC:MoveTo(a1)
+					aC:MoveTo(a2)
 				else
-					const bc = n.bamboo_air_direction(aD.Position, aD.AssemblyLinearVelocity, a1)
-					if bc then
+					const bd = n.bamboo_air_direction(aD.Position, aD.AssemblyLinearVelocity, a2)
+					if bd then
 
-aC:MoveTo(aD.Position + bc * 10)
+aC:MoveTo(aD.Position + bd * 10)
 					else
 						aC:Move(Vector3.zero, false)
 					end
@@ -56572,14 +56587,14 @@ aC:MoveTo(aD.Position + bc * 10)
 			else
 				if
 					ay == "BambooMinigame"
-					and a2 == "Jump to Bamboo Shoot"
+					and a3 == "Jump to Bamboo Shoot"
 					and aC.FloorMaterial ~= Enum.Material.Air
-					and aZ - aJ > 1.2
+					and a_ - aJ > 1.2
 				then
 					m.Jump()
-					aJ = aZ
+					aJ = a_
 				end
-				aC:MoveTo(a1)
+				aC:MoveTo(a2)
 			end
 		else
 			aC:Move(Vector3.zero, false)
