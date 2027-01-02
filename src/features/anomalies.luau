@@ -10,6 +10,8 @@ const Bamboo = require("@s/features/bamboo")
 const Bramble = require("@s/features/bramble")
 const InstantConvert = require("@s/features/instant_convert")
 const Loot = require("@s/features/loot")
+const Farm = require("@s/tasks").Farm
+const Sprinklers = require("@s/tasks/farm/sprinklers")
 const Items = require("@s/listeners/state").Items
 
 const Movement = require("@s/movement")
@@ -34,6 +36,8 @@ const SHAPE_CHANGE_RETRY = 300
 const POST_LOOT_SECONDS = 15
 const POST_LOOT_QUIET = 3
 const EMERGENCY_PEAK_SECONDS = 20
+const GROW_FARM_RANGE = 18
+const GROW_HOLD_SECONDS = 1.2
 
 local rune_api: { runes: any, localRunes: any, events: any }?
 local rune_api_checked_at = -math.huge
@@ -688,6 +692,10 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 	local bamboo_jump_for: string? = nil
 	local bamboo_jump_at = 0
 	local bamboo_launch_pending: string? = nil
+	local grow_focus: Vector3? = nil
+	local grow_hold_until = 0
+	local sprinkler_placed = false
+	local sprinkler_attempts = 0
 	local climb: any = nil
 	if kind == "BambooMinigame" then
 		const round = Bamboo.RoundId()
@@ -742,6 +750,15 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		end
 		if root.Position.Y < zone.Position.Y - 12 then
 			break
+		end
+		if not sprinkler_placed then
+			sprinkler_attempts += 1
+			if console then
+				console.Status(true, `Anomaly: placing sprinkler for {label}`)
+			end
+			if Sprinklers.PlaceAt(zone.Position) or sprinkler_attempts >= 3 or not active() then
+				sprinkler_placed = true
+			end
 		end
 
 		const nodes, good = snapshot(kind, folder)
@@ -866,14 +883,6 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 			end
 			if growing then
 				Field.Farm(field_name)
-				context.SkipConvert = true
-				context.SkipSprinklers = true
-				context.SkipMats = true
-				if console then
-					console.Status(true, `Anomaly: growing bamboo by farming {field_name}`)
-				end
-				worker_status = `Growing bamboo: farming {field_name}`
-				return "farm"
 			end
 			if not climb.touring then
 				-- Every token-bearing shoot is grown. Start the token tour
@@ -968,15 +977,20 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 				end
 			end
 		else
-			target, action = Plan.point(
-				kind,
-				zone_info,
-				me,
-				nodes,
-				good,
-				safe,
-				StateConfig.anomalies_tenacious
-			)
+			if kind == "BambooMinigame" and #nodes == 0 then
+				target = Vector3.new(zone_info.Position.X, zone_info.Position.Y + 3, zone_info.Position.Z)
+				action = "Grow Bamboo Field"
+			else
+				target, action = Plan.point(
+					kind,
+					zone_info,
+					me,
+					nodes,
+					good,
+					safe,
+					StateConfig.anomalies_tenacious
+				)
+			end
 			if kind == "BrambleAnomaly" then
 				-- Rose brambles: keep moving for ability tokens instead of
 				-- standing beside a bramble. Evade waves/pulses first.
@@ -1024,7 +1038,33 @@ const function Run(context: Types.Context, field_name: string, kind: string, fol
 		worker_status = action or `Waiting for {label} targets`
 
 		if target then
-			if kind == "BambooMinigame" and action == "Jump to Bamboo Shoot" then
+			if
+				kind == "BambooMinigame"
+				and (action == "Grow Bamboo Shoot" or action == "Grow Bamboo Field")
+			then
+				const offset_x, offset_z = target.X - root.Position.X, target.Z - root.Position.Z
+				const target_distance = math.sqrt(offset_x * offset_x + offset_z * offset_z)
+				if target_distance > 3 or humanoid.FloorMaterial == Enum.Material.Air then
+					humanoid:MoveTo(target)
+				else
+					humanoid:Move(Vector3.zero, false)
+					if not grow_focus or (grow_focus - target).Magnitude > 2 then
+						grow_focus = target
+						grow_hold_until = now + GROW_HOLD_SECONDS
+					end
+
+					-- Stay directly on the shoot for tools/token pickup first, then
+					-- keep farming only a short distance around this same sprout.
+					Farm({
+						Origin = target,
+						Range = GROW_FARM_RANGE,
+						OneSprinkler = zone.Position,
+						SkipConvert = true,
+						SkipSprinklers = true,
+						SkipFlower = now < grow_hold_until or nil,
+					})
+				end
+			elseif kind == "BambooMinigame" and action == "Jump to Bamboo Shoot" then
 				const vertical = root.AssemblyLinearVelocity.Y
 				const velocity = root.AssemblyLinearVelocity
 				const horizontal_speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)

@@ -29,6 +29,30 @@ const SPRINKLER_POSITIONS: { [string]: { Vector3 }? } = {
 	},
 }
 
+--- Places one sprinkler at an exact anomaly/event location. Unlike the field
+--- task this ignores the last-field cache, so each new anomaly run gets its own.
+const function PlaceAt(spot: Vector3): boolean
+	if not Cache().EquippedSprinkler then
+		return true
+	end
+
+	if not FarmParticle(spot, 4) then
+		return false
+	end
+
+	task.wait(0.1)
+	if not Walk.WaitUntilLanded(State.Character, State.Humanoid) then
+		return false
+	end
+
+	Event.PlayerActivesCommand({
+		Name = "Sprinkler Builder",
+	})
+	State.SprinklersField = nil
+	State.SprinklersSpot = spot
+	return true
+end
+
 Manager.Add("sprinklers", function(context)
 	const field = State.FieldName
 	const field_pos = State.FieldPosition
@@ -102,4 +126,6 @@ Manager.Add("sprinklers", function(context)
 	State.SprinklersSpot = spot
 	return true
 end, { "ComboField", "NoFarm", "SkipSprinklers" })
-return nil
+return {
+	PlaceAt = PlaceAt,
+}
