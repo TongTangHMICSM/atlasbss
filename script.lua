@@ -56947,7 +56947,7 @@ const aK = aF == "BambooMinigame" and ar(aE, aF, aG) and U[aG] == true
 				W = aN
 				const aO = f(aE, B, C, { PrioritizeSwapper = true, AllTokens = true })
 
-const aP = Context.Cancelled
+const aP = aC.Cancelled
 				table.clear(aC)
 				if aP then
 					aC.Cancelled = true
@@ -56971,7 +56971,7 @@ if W then
 		const aE = W
 		Y = "Collecting anomaly loot"
 		const aF = f(aE.Field, B, C, { PrioritizeSwapper = true, AllTokens = true })
-		const aG = Context.Cancelled
+		const aG = aC.Cancelled
 		table.clear(aC)
 		if aG then
 			aC.Cancelled = true

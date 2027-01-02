@@ -1499,7 +1499,7 @@ const function RunAnomalies(context: Types.Context): boolean | string
 				const loot_ok = Loot(field_name, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true, AllTokens = true })
 				-- Farm() inside Loot leaves its loot-only context behind. Do not
 				-- let that leak into planters or other main tasks this tick.
-				const cancelled = Context.Cancelled
+				const cancelled = context.Cancelled
 				table.clear(context)
 				if cancelled then
 					context.Cancelled = true
@@ -1527,7 +1527,7 @@ const function RunAnomalies(context: Types.Context): boolean | string
 		const pending = pending_loot
 		worker_status = "Collecting anomaly loot"
 		const loot_ok = Loot(pending.Field, POST_LOOT_SECONDS, POST_LOOT_QUIET, { PrioritizeSwapper = true, AllTokens = true })
-		const cancelled = Context.Cancelled
+		const cancelled = context.Cancelled
 		table.clear(context)
 		if cancelled then
 			context.Cancelled = true
