@@ -22,6 +22,7 @@ const Arena = require("@s/features/arena")
 const Escape = require("@s/features/bee_escape")
 const KeepAway = require("@s/features/keep_away")
 const Materials = require("@s/features/materials").Run
+const TunnelBear = require("@s/features/tunnel_bear")
 
 type Boss = {
 	read Name: string,
@@ -113,6 +114,18 @@ const function finished(boss: Boss)
 end
 
 const function fight_in_arena(boss: Boss, place: Types.ArenaPlace, spawner: BasePart): boolean
+	if boss.Name == "Tunnel Bear" and not TunnelBear.Inside() and not TunnelBear.Enter() then
+		if not Context.Cancelled then
+			paused_until[boss.Name] = os.clock() + RETRY
+			const console = assert(State.Console)
+			const at = State.Root.Position
+			console.Warn(
+				`Could not enter the {boss.Name} tunnel, stopped at {math.floor(at.X)}, {math.floor(at.Y)}, {math.floor(at.Z)}`
+			)
+		end
+		return false
+	end
+
 	local model = boss.Get()
 	for _, distance in WAIT_DISTANCES do
 		if model then
