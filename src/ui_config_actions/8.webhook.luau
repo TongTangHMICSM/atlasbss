@@ -1,7 +1,11 @@
 const State = require("@s/state")
+const Player = require("@s/services").LocalPlayer
+
 const Config = require("@s/core/config")
 const OnChange = Config.OnChange
 const Webhook = require("@s/integrations/webhook")
+
+const GetUrl = require("@s/integrations").GetUrl
 
 for _, id in { "webhook_url", "webhook_graph_url" } do
 	OnChange(id, function(value)
@@ -29,4 +33,12 @@ end)
 -- Periodic status webhooks are owned by upstream startup/8.webhook.luau.
 -- Keep the fork's ready-rune queue wired into the same integration.
 OnChange("webhook_ready_runes", Webhook.ReadyRefresh)
+
+OnChange("dashboard_copy", function()
+	const notify = assert(State.Notify)
+	setclipboard(GetUrl(`account/{Player.UserId}`, "dashboard"))
+	notify("Dashboard", "Copied the link!")
+end)
+
+--todo graph
 return nil

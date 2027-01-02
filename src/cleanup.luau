@@ -7,11 +7,13 @@ const Tasks = require("@s/core/tasks")
 const WaitWhile = require("@s/services").WaitWhile
 const RunService = require("@s/services").RunService
 const CloseWebsocket = require("@s/integrations/websocket").Close
+const CloseDashboard = require("@s/integrations/dashboard").Close
 
 return function(screen: ScreenGui)
 	State.Active = false
 	State.Context.Cancelled = true
 	CloseWebsocket()
+	CloseDashboard()
 
 	if RunService and RunService.Set3dRenderingEnabled then
 		pcall(function()
