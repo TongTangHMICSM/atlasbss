@@ -12,6 +12,7 @@ const Shops = require("@s/movement/shops")
 const Remotes = require("@s/remotes")
 const Toys = require("@s/features/toys")
 const WindShrine = require("@s/features/wind_shrine")
+const Quests = require("@s/features/quests")
 
 local next_wake, next_wealth_wake = 0, 0
 local gummy_platform: BasePart?
@@ -76,22 +77,42 @@ const function get_ready(data: Types.ClientStatCache, wealth_only: boolean?): ({
 	const ready = {}
 	local cooldown = 300
 	const configs = if wealth_only then wealth_config else toy_configs
-	local vial_override = false
+	local windshrine_override = false
 
-	if not wealth_only and StateConfig.vials_donate and StateConfig.toys_enabled then
-		const vials = if data and data.Eggs then data.Eggs.CloudVial or 0 else 0
-		if vials >= math.max(1, StateConfig.vials_min or 1) then
-			WindShrine.Request("CloudVial", vials)
-			vial_override = true
+	if not wealth_only then
+		Quests.Refresh()
+		local donation: any?
+
+		for _, quest in Quests.State.Priority do
+			if
+				quest.Type == "Donate"
+				and type(quest.Item) == "string"
+				and type(quest.Amount) == "number"
+				and quest.Amount >= 1
+			then
+				donation = quest
+				break
+			end
+		end
+
+		if donation then
+			WindShrine.Request(donation.Item, donation.Amount)
+			windshrine_override = true
+		elseif StateConfig.vials_donate and StateConfig.toys_enabled then
+			const vials = if data and data.Eggs then data.Eggs.CloudVial or 0 else 0
+			if vials >= math.max(1, StateConfig.vials_min or 1) then
+				WindShrine.Request("CloudVial", vials)
+				windshrine_override = true
+			else
+				WindShrine.Request(nil, nil)
+			end
 		else
 			WindShrine.Request(nil, nil)
 		end
-	elseif not wealth_only then
-		WindShrine.Request(nil, nil)
 	end
 
 	for name, config_key in configs do
-		if not Config.Values[config_key] and not (vial_override and name == "Wind Shrine") then
+		if not Config.Values[config_key] and not (windshrine_override and name == "Wind Shrine") then
 			continue
 		end
 
@@ -264,6 +285,7 @@ Config.OnChange("printer_eggs", refresh)
 Config.OnChange("windshrine_amount", refresh)
 Config.OnChange("vials_donate", recheck)
 Config.OnChange("vials_min", recheck)
+Config.OnChange("quest_windshrine", recheck)
 
 Config.OnChange("windshrine_item", function(value, _, loaded)
 	if not loaded and not WindShrine.FindItem() then

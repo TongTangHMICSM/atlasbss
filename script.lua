@@ -2660,6 +2660,16 @@ if K and e[K] then
 						or G == "Donate"
 					then
 						J.Progress = E
+						if G == "Donate" then
+							J.Item = F.Item
+							const K = F.Amount
+							const L = if type(E) == "table" and type(E[2]) == "number"
+								then E[2]
+								else 0
+							if type(K) == "number" and K > 0 then
+								J.Amount = math.max(1, K - L)
+							end
+						end
 						table.insert(v, J)
 					elseif G == "Puffshrooms" then
 						J.Field = F.Zone
@@ -60804,20 +60814,21 @@ const aj = a.ag()
 const ak = a.d()
 const al = a.cF()
 const am = a.cE()
+const an = a.M()
 
-local an, ao = 0, 0
-local ap
+local ao, ap = 0, 0
+local aq
 
-const aq= {}
 const ar= {}
+const as= {}
 
-const function as(at)
-	const au = (aq[at] or 0) + 1
-	aq[at] = au
-	ar[at] = os.clock() + math.min(60 * 2 ^ (au - 1), 1800)
+const function at(au)
+	const av = (ar[au] or 0) + 1
+	ar[au] = av
+	as[au] = os.clock() + math.min(60 * 2 ^ (av - 1), 1800)
 end
 
-const at= {
+const au= {
 	["Wealth Clock"] = "wealth_clock",
 	Honeystorm = "honeystorm",
 	["Sprout Summoner"] = "sprout_summoner",
@@ -60852,210 +60863,231 @@ const at= {
 
 }
 
-const au = {
-	["Wealth Clock"] = at["Wealth Clock"],
+const av = {
+	["Wealth Clock"] = au["Wealth Clock"],
 }
 
-const function av(aw, ax)
-const ay = {}
-	local az = 300
-	const aA = if ax then au else at
-	local aB = false
+const function aw(ax, ay)
+const az = {}
+	local aA = 300
+	const aB = if ay then av else au
+	local aC = false
 
-if not ax and ag.vials_donate and ag.toys_enabled then
-		const aC = if aw and aw.Eggs then aw.Eggs.CloudVial or 0 else 0
-		if aC >= math.max(1, ag.vials_min or 1) then
-			am.Request("CloudVial", aC)
-			aB = true
+if not ay then
+		an.Refresh()
+		local aD
+
+for aE, aF in an.State.Priority do
+			if
+				aF.Type == "Donate"
+				and type(aF.Item) == "string"
+				and type(aF.Amount) == "number"
+				and aF.Amount >= 1
+			then
+				aD = aF
+				break
+			end
+		end
+
+if aD then
+			am.Request(aD.Item, aD.Amount)
+			aC = true
+		elseif ag.vials_donate and ag.toys_enabled then
+			const aE = if ax and ax.Eggs then ax.Eggs.CloudVial or 0 else 0
+			if aE >= math.max(1, ag.vials_min or 1) then
+				am.Request("CloudVial", aE)
+				aC = true
+			else
+				am.Request(nil, nil)
+			end
 		else
 			am.Request(nil, nil)
 		end
-	elseif not ax then
-		am.Request(nil, nil)
 	end
 
-for aC, aD in aA do
-		if not af.Values[aD] and not (aB and aC == "Wind Shrine") then
+for aD, aE in aB do
+		if not af.Values[aE] and not (aC and aD == "Wind Shrine") then
 			continue
 		end
 
-const aE = if aC == "Wind Shrine"
-			then workspace.NPCs:FindFirstChild(aC)
-			else workspace.Toys:FindFirstChild(aC)
+const aF = if aD == "Wind Shrine"
+			then workspace.NPCs:FindFirstChild(aD)
+			else workspace.Toys:FindFirstChild(aD)
 
-const aF = if aE then aE:FindFirstChild"Platform"else nil
-		const aG = if aF and aF:IsA"BasePart"then aF else nil
+const aG = if aF then aF:FindFirstChild"Platform"else nil
+		const aH = if aG and aG:IsA"BasePart"then aG else nil
 
-if aE and aG then
-			const aH = (ar[aC] or 0) - os.clock()
-			const aI = math.max(al.GetCooldown(aC, aE, aw), aH)
+if aF and aH then
+			const aI = (as[aD] or 0) - os.clock()
+			const aJ = math.max(al.GetCooldown(aD, aF, ax), aI)
 
-if aI > 0 then
-				az = math.min(az, aI)
+if aJ > 0 then
+				aA = math.min(aA, aJ)
 			else
-				ay[aC] = {
-					Instance = aE,
-					Position = aG.Position,
+				az[aD] = {
+					Instance = aF,
+					Position = aH.Position,
 				}
 			end
 		end
 	end
 
-return ay, az
+return az, aA
 end
 
-const function aw(ax)
-const ay = ae.Root.Position
-	local az
-local aA = math.huge
+const function ax(ay)
+const az = ae.Root.Position
+	local aA
+local aB = math.huge
 
-for aB, aC in ax do
-		const aD = aB == "Glue Dispenser"
-		const aE = aD and (ay - aC.Position).Magnitude > 500
+for aC, aD in ay do
+		const aE = aC == "Glue Dispenser"
+		const aF = aE and (az - aD.Position).Magnitude > 500
 
-if aE and not ap then
-			const aF = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
-const aG = if aF then aF:FindFirstChild"Platform"else nil
+if aF and not aq then
+			const aG = workspace.Toys:FindFirstChild"Gummy Bee Claimer"
+const aH = if aG then aG:FindFirstChild"Platform"else nil
 
-if aG and aG:IsA"BasePart"then
-				ap = aG
+if aH and aH:IsA"BasePart"then
+				aq = aH
 			else
 				continue
 			end
 		end
 
-const aF = if aE and ap then assert(ap).Position else aC.Position
-		const aG = (ay - aF).Magnitude
+const aG = if aF and aq then assert(aq).Position else aD.Position
+		const aH = (az - aG).Magnitude
 
-local aH
-local aI = aG
+local aI
+local aJ = aH
 
-if aG > 9 and not (aD and aF == aC.Position) then
-			aH = ai(ay, aF, ag.cannon, ag.jump_shortcuts)
+if aH > 9 and not (aE and aG == aD.Position) then
+			aI = ai(az, aG, ag.cannon, ag.jump_shortcuts)
 
-if not aH then
-				as(aB)
-				ax[aB] = nil
+if not aI then
+				at(aC)
+				ay[aC] = nil
 				continue
 			end
 
-aI = 0
-			local aJ = ay
+aJ = 0
+			local aK = az
 
-for aK, aL in aH do
-				aI += (aL.Position - aJ).Magnitude
-				aJ = aL.Position
+for aL, aM in aI do
+				aJ += (aM.Position - aK).Magnitude
+				aK = aM.Position
 			end
 		end
 
-if aB == "Night Memory Match" then
+if aC == "Night Memory Match" then
 			return {
-				Name = aB,
-				Waypoints = aH,
+				Name = aC,
+				Waypoints = aI,
 			}
 		end
 
-if aI < aA then
-			const aJ= {
-				Name = aB,
-				Waypoints = if aD then nil else aH,
+if aJ < aB then
+			const aK= {
+				Name = aC,
+				Waypoints = if aE then nil else aI,
 			}
 
-aA = aI
-			az = aJ
+aB = aJ
+			aA = aK
 		end
 	end
 
-return az
+return aA
 end
 
-ad.Add("toys", function(ax, ay)
-	const az = ay == true
-	const aA = if az then ao else an
+ad.Add("toys", function(ay, az)
+	const aA = az == true
+	const aB = if aA then ap else ao
 
-if os.clock() < aA then
+if os.clock() < aB then
 		return true
 	end
 
-const aB = ak.Cache()
-	const aC, aD = av(aB, az)
+const aC = ak.Cache()
+	const aD, aE = aw(aC, aA)
 
-while next(aC) and not ax.Cancelled do
-		const aE = (ae.Root.Position - aj.GummyBearShop).Magnitude < 500
-		if aE and not aC["Glue Dispenser"] and not ah.GummyLeave() then
+while next(aD) and not ay.Cancelled do
+		const aF = (ae.Root.Position - aj.GummyBearShop).Magnitude < 500
+		if aF and not aD["Glue Dispenser"] and not ah.GummyLeave() then
 			return false
 		end
 
-const aF= if aE and aC["Glue Dispenser"]
+const aG= if aF and aD["Glue Dispenser"]
 			then { Name = "Glue Dispenser" }
-			else aw(aC)
+			else ax(aD)
 
-if not aF then
+if not aG then
 			break
 		end
 
-const aG = aC[aF.Name]
-		const aH = aF.Name
-		aC[aH] = nil
+const aH = aD[aG.Name]
+		const aI = aG.Name
+		aD[aI] = nil
 
-if not al.DoToy(aH, aG, aF.Waypoints) then
-			if not ax.Cancelled then
-				as(aH)
+if not al.DoToy(aI, aH, aG.Waypoints) then
+			if not ay.Cancelled then
+				at(aI)
 			end
 			return false
 		end
-		aq[aH] = nil
+		ar[aI] = nil
 	end
 
-if ax.Cancelled then
+if ay.Cancelled then
 		return false
 	end
 
-if az then
-		ao = os.clock() + aD
+if aA then
+		ap = os.clock() + aE
 	else
-		an = os.clock() + aD
+		ao = os.clock() + aE
 	end
 
 return true
 end, { "Passive" })
 
-const function ax(ay, az, aA)
-	if ay == true and not aA then
+const function ay(az, aA, aB)
+	if az == true and not aB then
 		af.Set("toys_enabled", true, true)
 	end
 
-table.clear(aq)
-	table.clear(ar)
+table.clear(ar)
+	table.clear(as)
 
-an, ao = 0, 0
+ao, ap = 0, 0
 	ad.Cancel("toys", ag.toys_enabled, ae.Task1, "Cancelled", true)
 end
 
-ax()
-af.OnChange("toys_enabled", ax)
+ay()
+af.OnChange("toys_enabled", ay)
 
-for ay, az in at do
-	af.OnChange(az, ax)
+for az, aA in au do
+	af.OnChange(aA, ay)
 end
 
-const function ay()
-	an, ao = 0, 0
+const function az()
+	ao, ap = 0, 0
 	ad.Cancel("toys", ag.toys_enabled, ae.Task1, "Cancelled", true)
 end
 
-af.OnChange("printer_eggs", ax)
-af.OnChange("windshrine_amount", ax)
-af.OnChange("vials_donate", ay)
-af.OnChange("vials_min", ay)
+af.OnChange("printer_eggs", ay)
+af.OnChange("windshrine_amount", ay)
+af.OnChange("vials_donate", az)
+af.OnChange("vials_min", az)
+af.OnChange("quest_windshrine", az)
 
-af.OnChange("windshrine_item", function(az, aA, aB)
-	if not aB and not am.FindItem() then
-		const aC = ae.Notify
-aC("Wind Shrine", `"{az}" can't be donated`, { Type = "error" })
+af.OnChange("windshrine_item", function(aA, aB, aC)
+	if not aC and not am.FindItem() then
+		const aD = ae.Notify
+aD("Wind Shrine", `"{aA}" can't be donated`, { Type = "error" })
 	end
 
-ax()
+ay()
 end)
 
 af.OnChange("windshrine_check_favour", am.CheckFavour)

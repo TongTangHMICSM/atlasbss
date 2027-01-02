@@ -322,6 +322,16 @@ const function Refresh()
 						or quest_type == "Donate"
 					then
 						quest.Progress = task_prog
+						if quest_type == "Donate" then
+							quest.Item = task_info.Item
+							const target = task_info.Amount
+							const donated = if type(task_prog) == "table" and type(task_prog[2]) == "number"
+								then task_prog[2]
+								else 0
+							if type(target) == "number" and target > 0 then
+								quest.Amount = math.max(1, target - donated)
+							end
+						end
 						table.insert(priority, quest)
 					elseif quest_type == "Puffshrooms" then
 						quest.Field = task_info.Zone
